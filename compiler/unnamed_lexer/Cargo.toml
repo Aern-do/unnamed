@@ -1,0 +1,9 @@
+[package]
+name = "unnamed_lexer"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+unnamed_common = { workspace = true }
+ariadne = { workspace = true }
+unicode-ident = "1.0.18"

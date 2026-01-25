@@ -1,0 +1,10 @@
+[package]
+name = "unnamed_dump"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+unnamed_common = { workspace = true }
+unnamed_tree = { workspace = true }
+unnamed_ast = { workspace = true }
+owo-colors = { workspace = true }

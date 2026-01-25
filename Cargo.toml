@@ -1,0 +1,25 @@
+[workspace]
+members = [
+    "compiler/unnamed_ast",
+    "compiler/unnamed_parser",
+    "compiler/unnamed_common",
+    "compiler/unnamed_lexer",
+    "compiler/unnamed_tree",
+    "compiler/unnamed_dump",
+    "unnamedc",
+
+]
+resolver = "2"
+
+[workspace.dependencies]
+unnamed_common = { path = "compiler/unnamed_common" }
+unnamed_lexer = { path = "compiler/unnamed_lexer" }
+unnamed_parser = { path = "compiler/unnamed_parser" }
+unnamed_ast = { path = "compiler/unnamed_ast" }
+unnamed_tree = { path = "compiler/unnamed_tree" }
+unnamed_dump = { path = "compiler/unnamed_dump" }
+owo-colors = "4.2.3"
+tracing = "0.1.44"
+ariadne = "0.5.1"
+petgraph = "0.8.1"
+smallvec = "=2.0.0-alpha.11"

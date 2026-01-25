@@ -1,0 +1,16 @@
+[package]
+name = "unnamedc"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+unnamed_common = { workspace = true }
+unnamed_lexer = { workspace = true }
+unnamed_parser = { workspace = true }
+unnamed_ast = { workspace = true }
+unnamed_tree = { workspace = true }
+unnamed_dump = { workspace = true }
+
+tracing = { workspace = true }
+tracing-tree = "0.4.1"
+tracing-subscriber = { version = "0.3.22", features = ["env-filter"] }

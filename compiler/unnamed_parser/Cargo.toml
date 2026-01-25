@@ -1,0 +1,12 @@
+[package]
+name = "unnamed_parser"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+unnamed_lexer = { workspace = true }
+unnamed_common = { workspace = true }
+unnamed_ast = { workspace = true }
+tracing = { workspace = true }
+ariadne = { workspace = true }
+smallvec = { workspace = true }

@@ -1,0 +1,10 @@
+[package]
+name = "unnamed_ast"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+unnamed_common = { workspace = true }
+unnamed_tree = { workspace = true }
+petgraph = { workspace = true }
+smallvec = { workspace = true }
