@@ -1,7 +1,7 @@
 use crate::{expr::EXPR_START, util::parse_delimited, Error, Parse, Parser};
 use cranelift_entity::EntityList;
 use unnamed_ast::{
-    stmt::{Alternate, Block, ReturnStmt, WhileStmt},
+    stmt::{Alternate2, Block, ReturnStmt, WhileStmt},
     AstCtx, Expr, Ident, IfStmt, Stmt, VarStmt,
 };
 use unnamed_common::Spanned;
@@ -82,7 +82,7 @@ impl<'s> Parse<'s> for IfStmt {
         let consequent = Block::parse(parser, ctx)?;
 
         let alternate = if parser.test_consume(&[TokenKind::ElseKw]) {
-            Some(Alternate::parse(parser, ctx)?)
+            Some(Alternate2::parse(parser, ctx)?)
         } else {
             None
         };
@@ -95,17 +95,17 @@ impl<'s> Parse<'s> for IfStmt {
     }
 }
 
-impl<'s> Parse<'s> for Alternate {
+impl<'s> Parse<'s> for Alternate2 {
     fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
         if parser.test(&[TokenKind::IfKw]) {
             let stmt = IfStmt::parse(parser, ctx)?;
             let stmt = ctx.stmts.push(Stmt::If(stmt));
 
-            Ok(Alternate::If(stmt))
+            Ok(Alternate2::If(stmt))
         } else {
             let block = Block::parse(parser, ctx)?;
 
-            Ok(Alternate::Block(block))
+            Ok(Alternate2::Block(block))
         }
     }
 }

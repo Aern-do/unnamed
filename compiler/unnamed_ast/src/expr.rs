@@ -62,6 +62,7 @@ pub enum Expr {
     Str(Span, StrIdx),
 
     Block(BlockExpr),
+    If(IfExpr),
     Bin(BinExpr),
     Asgmt(AsgmtExpr),
     Call(CallExpr),
@@ -76,12 +77,13 @@ impl Expr {
 impl Spanned for Expr {
     type Ctx = AstCtx;
 
-    fn span(&self, _ctx: &Self::Ctx) -> Span {
+    fn span(&self, ctx: &Self::Ctx) -> Span {
         match self {
             Expr::Ident(ident) => ident.span(&()),
             Expr::Int(span, ..) => *span,
             Expr::Str(span, ..) => *span,
             Expr::Block(block_expr) => block_expr.span(&()),
+            Expr::If(if_expr) => if_expr.span(&ctx),
             Expr::Bin(bin_expr) => bin_expr.span(&()),
             Expr::Asgmt(asgmt_expr) => asgmt_expr.span(&()),
             Expr::Call(call_expr) => call_expr.span(&()),
@@ -151,5 +153,39 @@ impl Spanned for CallExpr {
 
     fn span(&self, _ctx: &Self::Ctx) -> Span {
         self.span
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct IfExpr {
+    pub test: ExprIdx,
+    pub consequent: BlockExpr,
+    pub alternate: Option<Alternate>,
+}
+
+impl Spanned for IfExpr {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        ctx.exprs[self.test].span(ctx)
+            + self.consequent.span(&())
+            + self.alternate.map(|alternate| alternate.span(ctx))
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum Alternate {
+    If(ExprIdx),
+    Block(BlockExpr),
+}
+
+impl Spanned for Alternate {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        match self {
+            Alternate::If(expr_idx) => ctx.exprs[*expr_idx].span(ctx),
+            Alternate::Block(block_expr) => block_expr.span(&()),
+        }
     }
 }

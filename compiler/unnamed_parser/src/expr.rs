@@ -2,7 +2,7 @@ use cranelift_entity::EntityList;
 use tracing::{debug, instrument};
 use unnamed_ast::{
     expr::{AsgmtExpr, BinExpr, CallExpr},
-    AstCtx, BinOp, BlockExpr, Expr, Ident,
+    Alternate, AstCtx, BinOp, BlockExpr, Expr, Ident, IfExpr,
 };
 use unnamed_common::{interner, Spanned};
 use unnamed_lexer::TokenKind;
@@ -52,6 +52,43 @@ impl<'s> Parse<'s> for BlockExpr {
         )?;
 
         Ok(BlockExpr { exprs, tail, span })
+    }
+}
+
+impl<'s> Parse<'s> for IfExpr {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
+        parser.consume(&[TokenKind::IfKw])?;
+
+        let test = Expr::parse(parser, ctx)?;
+        let test = ctx.exprs.push(test);
+        let consequent = BlockExpr::parse(parser, ctx)?;
+
+        let alternate = if parser.test_consume(&[TokenKind::ElseKw]) {
+            Some(Alternate::parse(parser, ctx)?)
+        } else {
+            None
+        };
+
+        Ok(IfExpr {
+            test,
+            consequent,
+            alternate,
+        })
+    }
+}
+
+impl<'s> Parse<'s> for Alternate {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
+        if parser.test(&[TokenKind::IfKw]) {
+            let expr = IfExpr::parse(parser, ctx)?;
+            let expr = ctx.exprs.push(Expr::If(expr));
+
+            Ok(Alternate::If(expr))
+        } else {
+            let block = BlockExpr::parse(parser, ctx)?;
+
+            Ok(Alternate::Block(block))
+        }
     }
 }
 
@@ -148,12 +185,17 @@ pub fn parse_primary<'s>(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Ex
                 Ok(Expr::Ident(ident))
             }
         }
+        TokenKind::LeftParen => {
+            todo!("")
+        }
         TokenKind::LeftBrace => {
             let block_expr = BlockExpr::parse(parser, ctx)?;
             Ok(Expr::Block(block_expr))
         }
-        TokenKind::LeftParen => {
-            todo!("")
+
+        TokenKind::IfKw => {
+            let if_expr = IfExpr::parse(parser, ctx)?;
+            Ok(Expr::If(if_expr))
         }
         _ => {
             parser.consume(&[

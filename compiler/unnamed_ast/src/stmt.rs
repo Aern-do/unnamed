@@ -51,7 +51,7 @@ impl Spanned for Stmt {
 pub struct IfStmt {
     pub test: ExprIdx,
     pub consequent: Block,
-    pub alternate: Option<Alternate>,
+    pub alternate: Option<Alternate2>,
 }
 
 impl Spanned for IfStmt {
@@ -65,21 +65,21 @@ impl Spanned for IfStmt {
 }
 
 #[derive(Debug, Clone)]
-pub enum Alternate {
+pub enum Alternate2 {
     If(StmtIdx),
     Block(Block),
 }
 
-impl Spanned for Alternate {
+impl Spanned for Alternate2 {
     type Ctx = AstCtx;
 
     fn span(&self, ctx: &Self::Ctx) -> Span {
         match self {
-            Alternate::If(stmt_idx) => {
+            Alternate2::If(stmt_idx) => {
                 let stmt = &ctx.stmts[*stmt_idx];
                 stmt.span(ctx)
             }
-            Alternate::Block(block) => block.span(&()),
+            Alternate2::Block(block) => block.span(&()),
         }
     }
 }

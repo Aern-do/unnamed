@@ -46,8 +46,11 @@ fn main() {
 
     const SOURCE: &'static str = r#"
         {
-            a + b * { a + 2 };
-            { { a } }
+            if { a > 0 } && { b < 0 } { 
+                a 
+            } else if b == MAGIC_NUMBER { 
+                b
+            } else { 0 }
         }
     "#;
 
