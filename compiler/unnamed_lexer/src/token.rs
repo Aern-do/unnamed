@@ -118,6 +118,7 @@ pub enum TokenKind {
     RightSquare,
 
     Comma,
+    Dot,
     Colon,
     Semicolon,
 
@@ -161,6 +162,7 @@ impl Display for TokenKind {
             TokenKind::LeftSquare => write!(f, "'['"),
             TokenKind::RightSquare => write!(f, "']'"),
             TokenKind::Comma => write!(f, "','"),
+            TokenKind::Dot => write!(f, "'.'"),
             TokenKind::Colon => write!(f, "':'"),
             TokenKind::Semicolon => write!(f, "';'"),
             TokenKind::FnKw => write!(f, "'fn'"),

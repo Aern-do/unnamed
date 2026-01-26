@@ -66,7 +66,9 @@ pub enum Expr {
     While(WhileExpr),
     Var(VarExpr),
     Return(ReturnExpr),
+
     Bin(BinExpr),
+    FieldAccess(FieldAccessExpr),
     Asgmt(AsgmtExpr),
     Call(CallExpr),
 }
@@ -85,6 +87,7 @@ impl Spanned for Expr {
             Expr::Var(var_expr) => var_expr.span(ctx),
             Expr::Return(return_expr) => return_expr.span(&()),
             Expr::Bin(bin_expr) => bin_expr.span(&()),
+            Expr::FieldAccess(field_access) => field_access.span(ctx),
             Expr::Asgmt(asgmt_expr) => asgmt_expr.span(&()),
             Expr::Call(call_expr) => call_expr.span(&()),
         }
@@ -121,6 +124,20 @@ impl Spanned for BinExpr {
 
     fn span(&self, _ctx: &Self::Ctx) -> Span {
         self.span
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FieldAccessExpr {
+    pub target: ExprIdx,
+    pub field: Ident,
+}
+
+impl Spanned for FieldAccessExpr {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        ctx.exprs[self.target].span(ctx) + self.field.span(&())
     }
 }
 

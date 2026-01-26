@@ -45,19 +45,13 @@ fn main() {
     setup_logging();
 
     const SOURCE: &'static str = r#"
-        struct Foo {
-            bar: int32,
-            foo: uint32,
+        struct Vec2 {
+            x: int32,
+            y: int32,
         }
         
-        fn test(a: int32): int32 {
-            var a = 0;
-            while a > 10 {
-                a = a - 1;
-                print(a);
-            };
-
-            return a;
+        fn sum(vec2: Vec2): int32 {
+            vec2.x + vec2.y
         }
     "#;
 

@@ -1,6 +1,5 @@
 use unnamed_ast::{
-    Alternate, AsgmtExpr, AstCtx, BinExpr, BlockExpr, CallExpr, Expr, IfExpr, ReturnExpr, VarExpr,
-    WhileExpr,
+    Alternate, AsgmtExpr, AstCtx, BinExpr, BlockExpr, CallExpr, Expr, FieldAccessExpr, IfExpr, ReturnExpr, VarExpr, WhileExpr
 };
 use unnamed_common::{EntityListIterExt, Spanned, interner};
 
@@ -21,6 +20,7 @@ impl<'s> Dump for Expr {
             Expr::Var(var_expr) => var_expr.dump(ctx),
             Expr::Return(return_expr) => return_expr.dump(ctx),
             Expr::Bin(bin_expr) => bin_expr.dump(ctx),
+            Expr::FieldAccess(field_access_expr) => field_access_expr.dump(ctx),
             Expr::Asgmt(asgmt_expr) => asgmt_expr.dump(ctx),
             Expr::Call(call_expr) => call_expr.dump(ctx),
         }
@@ -113,6 +113,14 @@ impl Dump for BinExpr {
             .field("lhs", lhs.dump(ctx))
             .field("op", Node::new_static(self.op.as_str(), self.span))
             .field("rhs", rhs.dump(ctx))
+    }
+}
+
+impl Dump for FieldAccessExpr {
+    fn dump(&self, ctx: &AstCtx) -> Node {
+        Node::new_static("FieldAccessExpr", self.span(ctx))
+            .field("target", ctx.exprs[self.target].dump(ctx))
+            .field("field", self.field.dump(ctx))
     }
 }
 

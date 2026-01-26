@@ -168,6 +168,7 @@ impl<'s> Lexer<'s> {
             ('}', _) => (TokenKind::RightBrace, 1),
             (':', _) => (TokenKind::Colon, 1),
             (';', _) => (TokenKind::Semicolon, 1),
+            ('.', _) => (TokenKind::Dot, 1),
 
             _ => {
                 self.cursor.next_char()?;
