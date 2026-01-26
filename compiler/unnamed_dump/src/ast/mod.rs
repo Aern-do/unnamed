@@ -1,9 +1,9 @@
-pub mod item;
 pub mod expr;
+pub mod item;
 pub mod stmt;
 
 use unnamed_ast::{AstCtx, Ident, Ty};
-use unnamed_common::Spanned;
+use unnamed_common::{Spanned, interner};
 
 use crate::Node;
 
@@ -11,16 +11,18 @@ pub trait Dump {
     fn dump(&self, ctx: &AstCtx) -> Node;
 }
 
-impl<'s> Dump for Ident<'s> {
+impl<'s> Dump for Ident {
     fn dump(&self, _ctx: &AstCtx) -> Node {
-        Node::new(self.ident, self.span())
+        let ident = interner::DEFAULT.get(self.ident);
+        Node::new(ident, self.span(&()))
     }
 }
 
-impl<'s> Dump for Ty<'s> {
+impl<'s> Dump for Ty {
     fn dump(&self, ctx: &AstCtx) -> Node {
         match self {
-            Ty::Ident(ty) => ty.dump(ctx),
+            Ty::Named(ty) => ty.dump(ctx),
+            _ => todo!(),
         }
     }
 }

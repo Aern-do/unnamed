@@ -1,17 +1,20 @@
 use unnamed_ast::{AstCtx, BinOp, Expr, expr::BinExpr};
+use unnamed_common::interner;
 
 use crate::{Node, ast::Dump};
 
-impl<'s> Dump for Expr<'s> {
+impl<'s> Dump for Expr {
     fn dump(&self, ctx: &AstCtx) -> Node {
         match self {
-            // TODO: should be replaced with new Ident struct
-            Expr::Ident(ident, span) => Node::new(ident, *span),
+            Expr::Ident(ident) => ident.dump(ctx),
             Expr::Int(int, span) => Node::new(int, *span),
-            Expr::Str(str, span) => Node::new(str, *span),
+            Expr::Str(str, span) => {
+                let str = interner::DEFAULT.get(*str);
+                Node::new(str, *span)
+            },
             Expr::Bin(bin_expr) => bin_expr.dump(ctx),
-            Expr::Asgmt(asgmt_expr) => todo!(),
-            Expr::Call(call_expr) => todo!(),
+            Expr::Asgmt(_asgmt_expr) => todo!(),
+            Expr::Call(_call_expr) => todo!(),
         }
     }
 }

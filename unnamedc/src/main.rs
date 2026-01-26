@@ -1,8 +1,16 @@
-use std::process::{self};
+use std::{
+    io::stdout,
+    process::{self},
+};
 use tracing::subscriber::set_global_default;
 use tracing_subscriber::{layer::SubscriberExt, EnvFilter, Registry};
 use tracing_tree::HierarchicalLayer;
+use unnamed_ast::{AstCtx, Item};
 use unnamed_common::{IntoReport, Source, SourceCache};
+use unnamed_dump::{ast::Dump, Theme as DumpTheme};
+use unnamed_lexer::Lexer;
+use unnamed_parser::{Parse, Parser};
+use unnamed_tree::{Theme as TreeTheme, Tree};
 
 fn unwrap_or_report<T, E: IntoReport>(
     result: Result<T, E>,
@@ -35,4 +43,35 @@ fn setup_logging() {
 
 fn main() {
     setup_logging();
+
+    const SOURCE: &'static str = r#"
+        fn add(a: int32, b: int32): int32 {
+            a + b * 2;
+            a + b;
+        }
+    "#;
+
+    let mut source_cache = SourceCache::new();
+    let source = Source::new(SOURCE, "test.unnamed");
+
+    source_cache.insert(source);
+
+    let lexer = Lexer::new(source);
+    let tokens = unwrap_or_report(lexer.collect::<Result<Vec<_>, _>>(), &source_cache, source);
+
+    let mut parser = Parser::new(tokens);
+    let mut ast_ctx = AstCtx::new();
+
+    let item = unwrap_or_report(
+        Item::parse(&mut parser, &mut ast_ctx),
+        &source_cache,
+        source,
+    );
+    let node = item.dump(&ast_ctx);
+
+    let mut stdout = stdout();
+    let mut tree = Tree::new(TreeTheme::UNICODE, 3, &mut stdout);
+
+    node.print(&mut tree, DumpTheme::DEFAULT)
+        .expect("failed to dump ast");
 }
