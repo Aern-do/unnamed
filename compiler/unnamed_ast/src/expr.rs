@@ -63,6 +63,7 @@ pub enum Expr {
 
     Block(BlockExpr),
     If(IfExpr),
+    While(WhileExpr),
     Bin(BinExpr),
     Asgmt(AsgmtExpr),
     Call(CallExpr),
@@ -84,6 +85,7 @@ impl Spanned for Expr {
             Expr::Str(span, ..) => *span,
             Expr::Block(block_expr) => block_expr.span(&()),
             Expr::If(if_expr) => if_expr.span(&ctx),
+            Expr::While(while_expr) => while_expr.span(&ctx),
             Expr::Bin(bin_expr) => bin_expr.span(&()),
             Expr::Asgmt(asgmt_expr) => asgmt_expr.span(&()),
             Expr::Call(call_expr) => call_expr.span(&()),
@@ -187,5 +189,19 @@ impl Spanned for Alternate {
             Alternate::If(expr_idx) => ctx.exprs[*expr_idx].span(ctx),
             Alternate::Block(block_expr) => block_expr.span(&()),
         }
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct WhileExpr {
+    pub test: ExprIdx,
+    pub body: BlockExpr,
+}
+
+impl Spanned for WhileExpr {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        ctx.exprs[self.test].span(ctx) + self.body.span(&())
     }
 }

@@ -1,4 +1,6 @@
-use unnamed_ast::{Alternate, AstCtx, BinExpr, BlockExpr, Expr, IfExpr};
+use unnamed_ast::{
+    Alternate, AsgmtExpr, AstCtx, BinExpr, BlockExpr, CallExpr, Expr, IfExpr, WhileExpr,
+};
 use unnamed_common::{EntityListIterExt, Spanned, interner};
 
 use crate::{Node, ast::Dump};
@@ -14,9 +16,10 @@ impl<'s> Dump for Expr {
             }
             Expr::Block(block_expr) => block_expr.dump(ctx),
             Expr::If(if_expr) => if_expr.dump(ctx),
+            Expr::While(while_expr) => while_expr.dump(ctx),
             Expr::Bin(bin_expr) => bin_expr.dump(ctx),
-            Expr::Asgmt(_asgmt_expr) => todo!(),
-            Expr::Call(_call_expr) => todo!(),
+            Expr::Asgmt(asgmt_expr) => asgmt_expr.dump(ctx),
+            Expr::Call(call_expr) => call_expr.dump(ctx),
         }
     }
 }
@@ -53,6 +56,14 @@ impl<'s> Dump for IfExpr {
     }
 }
 
+impl<'s> Dump for WhileExpr {
+    fn dump(&self, ctx: &AstCtx) -> Node {
+        Node::new_static("WhileExpr", self.span(ctx))
+            .field("test", ctx.exprs[self.test].dump(ctx))
+            .field("body", self.body.dump(ctx))
+    }
+}
+
 impl<'s> Dump for Alternate {
     fn dump(&self, ctx: &AstCtx) -> Node {
         match self {
@@ -71,5 +82,33 @@ impl Dump for BinExpr {
             .field("lhs", lhs.dump(ctx))
             .field("op", Node::new_static(self.op.as_str(), self.span))
             .field("rhs", rhs.dump(ctx))
+    }
+}
+
+impl Dump for AsgmtExpr {
+    fn dump(&self, ctx: &AstCtx) -> Node {
+        Node::new_static("AsgmtExpr", self.span(&()))
+            .field("var", self.var.dump(ctx))
+            .field("value", ctx.exprs[self.value].dump(ctx))
+    }
+}
+
+impl Dump for CallExpr {
+    fn dump(&self, ctx: &AstCtx) -> Node {
+        let mut node =
+            Node::new_static("CallExpr", self.span(&())).field("name", self.name.dump(ctx));
+
+        if !self.args.is_empty() {
+            let mut args = Node::empty();
+
+            for arg in self.args.iter(&ctx.exprs.list_pool) {
+                let arg = &ctx.exprs[arg];
+                args = args.children(arg.dump(ctx));
+            }
+
+            node = node.field("args", args);
+        }
+
+        node
     }
 }

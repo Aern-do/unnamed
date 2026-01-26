@@ -2,7 +2,7 @@ use cranelift_entity::EntityList;
 use tracing::{debug, instrument};
 use unnamed_ast::{
     expr::{AsgmtExpr, BinExpr, CallExpr},
-    Alternate, AstCtx, BinOp, BlockExpr, Expr, Ident, IfExpr,
+    Alternate, AstCtx, BinOp, BlockExpr, Expr, Ident, IfExpr, WhileExpr,
 };
 use unnamed_common::{interner, Spanned};
 use unnamed_lexer::TokenKind;
@@ -89,6 +89,19 @@ impl<'s> Parse<'s> for Alternate {
 
             Ok(Alternate::Block(block))
         }
+    }
+}
+
+impl<'s> Parse<'s> for WhileExpr {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
+        parser.consume(&[TokenKind::WhileKw])?;
+
+        let test = Expr::parse(parser, ctx)?;
+        let test = ctx.exprs.push(test);
+
+        let body = BlockExpr::parse(parser, ctx)?;
+
+        Ok(WhileExpr { test, body })
     }
 }
 
@@ -186,7 +199,14 @@ pub fn parse_primary<'s>(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Ex
             }
         }
         TokenKind::LeftParen => {
-            todo!("")
+            let (expr, _) = parse_delimited(
+                parser,
+                TokenKind::LeftParen,
+                TokenKind::RightParen,
+                |parser| Expr::parse(parser, ctx),
+            )?;
+
+            Ok(expr)
         }
         TokenKind::LeftBrace => {
             let block_expr = BlockExpr::parse(parser, ctx)?;
@@ -196,6 +216,10 @@ pub fn parse_primary<'s>(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Ex
         TokenKind::IfKw => {
             let if_expr = IfExpr::parse(parser, ctx)?;
             Ok(Expr::If(if_expr))
+        }
+        TokenKind::WhileKw => {
+            let while_expr = WhileExpr::parse(parser, ctx)?;
+            Ok(Expr::While(while_expr))
         }
         _ => {
             parser.consume(&[

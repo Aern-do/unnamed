@@ -46,13 +46,13 @@ fn main() {
 
     const SOURCE: &'static str = r#"
         {
-            if { a > 0 } && { b < 0 } { 
-                a 
-            } else if b == MAGIC_NUMBER { 
-                b
-            } else { 0 }
+            a = 0;
+            while a > 10 {
+                a = a - 1;
+            }
         }
     "#;
+
 
     let mut source_cache = SourceCache::new();
     let source = Source::new(SOURCE, "test.unnamed");
