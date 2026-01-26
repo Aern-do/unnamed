@@ -1,4 +1,4 @@
-use crate::{AstCtx, Block, Ident, Ty};
+use crate::{AstCtx, BlockExpr, Ident, Ty};
 use cranelift_entity::{entity_impl, EntityList};
 use unnamed_common::{EntityCtx, Span, Spanned};
 
@@ -28,7 +28,7 @@ pub struct FnItem {
     pub name: Ident,
     pub args: EntityList<ArgIdx>,
     pub ret_ty: Ty,
-    pub block: Block,
+    pub block: BlockExpr,
 }
 
 impl Spanned for FnItem {

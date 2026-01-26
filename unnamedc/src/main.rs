@@ -45,9 +45,14 @@ fn main() {
     setup_logging();
 
     const SOURCE: &'static str = r#"
-        fn add(a: int32, b: int32): int32 {
-            a + b * 2;
-            a + b;
+        fn test(a: int32): int32 {
+            var a = 0;
+            while a > 10 {
+                a = a - 1;
+                print(a);
+            };
+
+            return a;
         }
     "#;
 
@@ -62,12 +67,12 @@ fn main() {
     let mut parser = Parser::new(tokens);
     let mut ast_ctx = AstCtx::new();
 
-    let item = unwrap_or_report(
+    let ast = unwrap_or_report(
         Item::parse(&mut parser, &mut ast_ctx),
         &source_cache,
         source,
     );
-    let node = item.dump(&ast_ctx);
+    let node = ast.dump(&ast_ctx);
 
     let mut stdout = stdout();
     let mut tree = Tree::new(TreeTheme::UNICODE, 3, &mut stdout);

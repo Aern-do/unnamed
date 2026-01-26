@@ -1,9 +1,9 @@
 use cranelift_entity::EntityList;
 use tracing::{debug, instrument};
-use unnamed_ast::{Arg, AstCtx, Block, FnItem, Ident, Item, Ty};
+use unnamed_ast::{Arg, AstCtx, BlockExpr, FnItem, Ident, Item, Ty};
 use unnamed_lexer::TokenKind;
 
-use crate::{Error, Parse, Parser, parse_delimited};
+use crate::{parse_delimited, Error, Parse, Parser};
 
 impl<'s> Parse<'s> for Item {
     #[instrument(name = "parse_item", level = "debug", skip_all)]
@@ -52,7 +52,7 @@ impl<'s> Parse<'s> for FnItem {
         let ret_ty = Ty::parse(parser, ctx)?;
 
         debug!("parsing body");
-        let block = Block::parse(parser, ctx)?;
+        let block = BlockExpr::parse(parser, ctx)?;
 
         Ok(Self {
             name,

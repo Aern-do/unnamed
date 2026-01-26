@@ -1,11 +1,9 @@
 pub mod expr;
 pub mod item;
-pub mod stmt;
-
-use unnamed_ast::{AstCtx, Ident, Ty};
-use unnamed_common::{Spanned, interner};
 
 use crate::Node;
+use unnamed_ast::{AstCtx, Ident, Ty};
+use unnamed_common::{Spanned, interner};
 
 pub trait Dump {
     fn dump(&self, ctx: &AstCtx) -> Node;

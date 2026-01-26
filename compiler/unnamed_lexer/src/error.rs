@@ -53,7 +53,10 @@ impl IntoReport for Error {
 
         Report::build(ReportKind::Error, source.get_span(self.span))
             .with_message(message)
-            .with_label(Label::new(source.get_span(self.span)).with_message(label_message.unwrap_or(message)))
+            .with_label(
+                Label::new(source.get_span(self.span))
+                    .with_message(label_message.unwrap_or(message)),
+            )
             .finish()
     }
 }

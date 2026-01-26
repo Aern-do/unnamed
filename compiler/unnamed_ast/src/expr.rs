@@ -1,4 +1,4 @@
-use crate::{AstCtx, Ident};
+use crate::{AstCtx, Ident, TyIdx};
 use cranelift_entity::{entity_impl, EntityList};
 use unnamed_common::{entity_ctx::EntityCtx, Span, Spanned, StrIdx};
 
@@ -58,9 +58,14 @@ impl BinOp {
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum Expr {
     Ident(Ident),
-    Int(u64, Span),
-    Str(StrIdx, Span),
+    Int(Span, u64),
+    Str(Span, StrIdx),
 
+    Block(BlockExpr),
+    If(IfExpr),
+    While(WhileExpr),
+    Var(VarExpr),
+    Return(ReturnExpr),
     Bin(BinExpr),
     Asgmt(AsgmtExpr),
     Call(CallExpr),
@@ -69,15 +74,36 @@ pub enum Expr {
 impl Spanned for Expr {
     type Ctx = AstCtx;
 
-    fn span(&self, _ctx: &Self::Ctx) -> Span {
+    fn span(&self, ctx: &Self::Ctx) -> Span {
         match self {
             Expr::Ident(ident) => ident.span(&()),
-            Expr::Int(_, span) => *span,
-            Expr::Str(_, span) => *span,
+            Expr::Int(span, ..) => *span,
+            Expr::Str(span, ..) => *span,
+            Expr::Block(block_expr) => block_expr.span(&()),
+            Expr::If(if_expr) => if_expr.span(&ctx),
+            Expr::While(while_expr) => while_expr.span(&ctx),
+            Expr::Var(var_expr) => var_expr.span(ctx),
+            Expr::Return(return_expr) => return_expr.span(&()),
             Expr::Bin(bin_expr) => bin_expr.span(&()),
             Expr::Asgmt(asgmt_expr) => asgmt_expr.span(&()),
             Expr::Call(call_expr) => call_expr.span(&()),
         }
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct BlockExpr {
+    pub exprs: EntityList<ExprIdx>,
+    pub tail: Option<ExprIdx>,
+
+    pub span: Span,
+}
+
+impl Spanned for BlockExpr {
+    type Ctx = ();
+
+    fn span(&self, _ctx: &Self::Ctx) -> Span {
+        self.span
     }
 }
 
@@ -123,6 +149,85 @@ pub struct CallExpr {
 }
 
 impl Spanned for CallExpr {
+    type Ctx = ();
+
+    fn span(&self, _ctx: &Self::Ctx) -> Span {
+        self.span
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct IfExpr {
+    pub test: ExprIdx,
+    pub consequent: BlockExpr,
+    pub alternate: Option<Alternate>,
+}
+
+impl Spanned for IfExpr {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        ctx.exprs[self.test].span(ctx)
+            + self.consequent.span(&())
+            + self.alternate.map(|alternate| alternate.span(ctx))
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum Alternate {
+    If(ExprIdx),
+    Block(BlockExpr),
+}
+
+impl Spanned for Alternate {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        match self {
+            Alternate::If(expr_idx) => ctx.exprs[*expr_idx].span(ctx),
+            Alternate::Block(block_expr) => block_expr.span(&()),
+        }
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct WhileExpr {
+    pub test: ExprIdx,
+    pub body: BlockExpr,
+}
+
+impl Spanned for WhileExpr {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        ctx.exprs[self.test].span(ctx) + self.body.span(&())
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct VarExpr {
+    pub name: Ident,
+    pub ty: Option<TyIdx>,
+    pub init: ExprIdx,
+}
+
+impl Spanned for VarExpr {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        self.name.span(&())
+            + self.ty.map(|ty| ctx.types[ty].span(ctx))
+            + ctx.exprs[self.init].span(ctx)
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct ReturnExpr {
+    pub value: Option<ExprIdx>,
+    pub span: Span,
+}
+
+impl Spanned for ReturnExpr {
     type Ctx = ();
 
     fn span(&self, _ctx: &Self::Ctx) -> Span {

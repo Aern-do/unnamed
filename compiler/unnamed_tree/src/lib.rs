@@ -70,14 +70,20 @@ impl<'w, W: Write> Tree<'w, W> {
                 self.writer,
                 "{corner}{indent}",
                 corner = self.theme.corner.style(self.theme.line),
-                indent = Repeat::new(self.theme.horizontal.style(self.theme.line), self.indent - 1)
+                indent = Repeat::new(
+                    self.theme.horizontal.style(self.theme.line),
+                    self.indent - 1
+                )
             )?;
         } else {
             write!(
                 self.writer,
                 "{tee}{indent}",
                 tee = self.theme.tee.style(self.theme.line),
-                indent = Repeat::new(self.theme.horizontal.style(self.theme.line), self.indent - 1)
+                indent = Repeat::new(
+                    self.theme.horizontal.style(self.theme.line),
+                    self.indent - 1
+                )
             )?;
         }
 
