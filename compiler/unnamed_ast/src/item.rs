@@ -1,4 +1,4 @@
-use crate::{AstCtx, BlockExpr, Ident, Ty};
+use crate::{AstCtx, BlockExpr, Ident, Ty, TyIdx};
 use cranelift_entity::{entity_impl, EntityList};
 use unnamed_common::{EntityCtx, Span, Spanned};
 
@@ -8,9 +8,24 @@ entity_impl!(ArgIdx, "Arg");
 
 pub type Args = EntityCtx<ArgIdx, Arg>;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct FieldIdx(u32);
+entity_impl!(FieldIdx, "Field");
+
+pub type Fields = EntityCtx<FieldIdx, Field>;
+
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct ItemIdx(u32);
+entity_impl!(ItemIdx, "Item");
+
+pub type Items = EntityCtx<ItemIdx, Item>;
+
+
 #[derive(Debug, Clone)]
 pub enum Item {
     Fn(FnItem),
+    Struct(StructItem)
 }
 
 impl Spanned for Item {
@@ -19,6 +34,7 @@ impl Spanned for Item {
     fn span(&self, ctx: &Self::Ctx) -> Span {
         match self {
             Item::Fn(fn_item) => fn_item.span(ctx),
+            Item::Struct(struct_item) => struct_item.span(ctx),
         }
     }
 }
@@ -53,5 +69,33 @@ impl Spanned for Arg {
 
     fn span(&self, ctx: &AstCtx) -> Span {
         self.name.span(&()) + self.ty.span(ctx)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StructItem {
+    pub name: Ident,
+    pub fields: EntityList<FieldIdx>,
+}
+
+impl Spanned for StructItem {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        self.name.span(&()) + ctx.fields.span_of(self.fields, &ctx)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Field {
+    pub name: Ident,
+    pub ty: TyIdx,
+}
+
+impl Spanned for Field {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        self.name.span(&()) + ctx.types[self.ty].span(ctx)
     }
 }

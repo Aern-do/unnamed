@@ -4,11 +4,12 @@ pub mod item;
 pub mod ty;
 pub mod util;
 
+use cranelift_entity::EntityList;
 pub use error::{Error, ErrorKind};
 use smallvec::SmallVec;
 use std::{iter::Peekable, vec::IntoIter};
 use tracing::trace;
-use unnamed_ast::{AstCtx, Ident};
+use unnamed_ast::{AstCtx, Ident, Item, Program};
 use unnamed_common::interner;
 use unnamed_lexer::{Token, TokenKind};
 
@@ -91,5 +92,20 @@ impl<'s> Parse<'s> for Ident {
         let ident = interner::DEFAULT.insert(ident);
 
         Ok(Ident { ident, span })
+    }
+}
+
+impl<'s> Parse<'s> for Program {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
+        let mut items = EntityList::new();
+        
+        while !parser.is_eof() {
+            let item = Item::parse(parser, ctx)?;
+            let item = ctx.items.push(item);
+
+            items.push(item, &mut ctx.items.list_pool);
+        }
+
+        Ok(Program { items })
     }
 }

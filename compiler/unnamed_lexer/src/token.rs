@@ -122,6 +122,7 @@ pub enum TokenKind {
     Semicolon,
 
     FnKw,
+    StructKw,
     WhileKw,
     VarKw,
     IfKw,
@@ -163,6 +164,7 @@ impl Display for TokenKind {
             TokenKind::Colon => write!(f, "':'"),
             TokenKind::Semicolon => write!(f, "';'"),
             TokenKind::FnKw => write!(f, "'fn'"),
+            TokenKind::StructKw => write!(f, "'struct'"),
             TokenKind::WhileKw => write!(f, "'while'"),
             TokenKind::VarKw => write!(f, "'var'"),
             TokenKind::IfKw => write!(f, "'if'"),

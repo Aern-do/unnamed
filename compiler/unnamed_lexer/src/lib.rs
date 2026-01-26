@@ -193,6 +193,7 @@ impl<'s> Lexer<'s> {
 
         let keyword = match slice {
             "fn" => TokenKind::FnKw,
+            "struct" => TokenKind::StructKw,
             "while" => TokenKind::WhileKw,
             "var" => TokenKind::VarKw,
             "if" => TokenKind::IfKw,
