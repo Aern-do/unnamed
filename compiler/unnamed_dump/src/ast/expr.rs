@@ -1,5 +1,6 @@
 use unnamed_ast::{
-    Alternate, AsgmtExpr, AstCtx, BinExpr, BlockExpr, CallExpr, Expr, IfExpr, WhileExpr,
+    Alternate, AsgmtExpr, AstCtx, BinExpr, BlockExpr, CallExpr, Expr, IfExpr, ReturnExpr, VarExpr,
+    WhileExpr,
 };
 use unnamed_common::{EntityListIterExt, Spanned, interner};
 
@@ -17,6 +18,8 @@ impl<'s> Dump for Expr {
             Expr::Block(block_expr) => block_expr.dump(ctx),
             Expr::If(if_expr) => if_expr.dump(ctx),
             Expr::While(while_expr) => while_expr.dump(ctx),
+            Expr::Var(var_expr) => var_expr.dump(ctx),
+            Expr::Return(return_expr) => return_expr.dump(ctx),
             Expr::Bin(bin_expr) => bin_expr.dump(ctx),
             Expr::Asgmt(asgmt_expr) => asgmt_expr.dump(ctx),
             Expr::Call(call_expr) => call_expr.dump(ctx),
@@ -61,6 +64,34 @@ impl<'s> Dump for WhileExpr {
         Node::new_static("WhileExpr", self.span(ctx))
             .field("test", ctx.exprs[self.test].dump(ctx))
             .field("body", self.body.dump(ctx))
+    }
+}
+
+impl<'s> Dump for VarExpr {
+    fn dump(&self, ctx: &AstCtx) -> Node {
+        let mut node =
+            Node::new_static("VarExpr", self.span(ctx)).field("name", self.name.dump(ctx));
+
+        if let Some(ty) = self.ty {
+            let ty = &ctx.types[ty];
+
+            node = node.field("ty", ty.dump(ctx));
+        }
+
+        node.field("init", ctx.exprs[self.init].dump(ctx))
+    }
+}
+
+impl<'s> Dump for ReturnExpr {
+    fn dump(&self, ctx: &AstCtx) -> Node {
+        let mut node = Node::new_static("ReturnExpr", self.span(&()));
+
+        if let Some(value) = self.value {
+            let value = ctx.exprs[value];
+            node = node.children(value.dump(ctx))
+        }
+
+        node
     }
 }
 

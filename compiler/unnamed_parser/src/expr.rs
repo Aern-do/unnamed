@@ -2,7 +2,7 @@ use cranelift_entity::EntityList;
 use tracing::{debug, instrument};
 use unnamed_ast::{
     expr::{AsgmtExpr, BinExpr, CallExpr},
-    Alternate, AstCtx, BinOp, BlockExpr, Expr, Ident, IfExpr, WhileExpr,
+    Alternate, AstCtx, BinOp, BlockExpr, Expr, Ident, IfExpr, ReturnExpr, Ty, VarExpr, WhileExpr,
 };
 use unnamed_common::{interner, Spanned};
 use unnamed_lexer::TokenKind;
@@ -102,6 +102,50 @@ impl<'s> Parse<'s> for WhileExpr {
         let body = BlockExpr::parse(parser, ctx)?;
 
         Ok(WhileExpr { test, body })
+    }
+}
+
+impl<'s> Parse<'s> for VarExpr {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
+        parser.consume(&[TokenKind::VarKw])?;
+
+        let name = Ident::parse(parser, ctx)?;
+        let ty = if parser.test_consume(&[TokenKind::Colon]) {
+            let ty = Ty::parse(parser, ctx)?;
+            let ty = ctx.types.push(ty);
+
+            Some(ty)
+        } else {
+            None
+        };
+
+        parser.consume(&[TokenKind::Asgmt])?;
+
+        let init = Expr::parse(parser, ctx)?;
+        let init = ctx.exprs.push(init);
+
+        Ok(VarExpr { name, ty, init })
+    }
+}
+
+impl<'s> Parse<'s> for ReturnExpr {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
+        let kw_span = parser.consume(&[TokenKind::ReturnKw])?.span;
+
+        let (value, value_span) = if parser.test(EXPR_START) {
+            let value = Expr::parse(parser, ctx)?;
+            let value_span = value.span(ctx);
+            let value = ctx.exprs.push(value);
+
+            (Some(value), Some(value_span))
+        } else {
+            (None, None)
+        };
+
+        Ok(ReturnExpr {
+            value,
+            span: kw_span + value_span,
+        })
     }
 }
 
@@ -220,6 +264,14 @@ pub fn parse_primary<'s>(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Ex
         TokenKind::WhileKw => {
             let while_expr = WhileExpr::parse(parser, ctx)?;
             Ok(Expr::While(while_expr))
+        }
+        TokenKind::VarKw => {
+            let var_expr = VarExpr::parse(parser, ctx)?;
+            Ok(Expr::Var(var_expr))
+        }
+        TokenKind::ReturnKw => {
+            let return_expr = ReturnExpr::parse(parser, ctx)?;
+            Ok(Expr::Return(return_expr))
         }
         _ => {
             parser.consume(&[

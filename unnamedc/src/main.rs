@@ -46,13 +46,15 @@ fn main() {
 
     const SOURCE: &'static str = r#"
         {
-            a = 0;
+            var a = 0;
             while a > 10 {
                 a = a - 1;
-            }
+                print(a);
+            };
+
+            return a;
         }
     "#;
-
 
     let mut source_cache = SourceCache::new();
     let source = Source::new(SOURCE, "test.unnamed");
