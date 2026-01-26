@@ -5,7 +5,7 @@ use std::{
 use tracing::subscriber::set_global_default;
 use tracing_subscriber::{layer::SubscriberExt, EnvFilter, Registry};
 use tracing_tree::HierarchicalLayer;
-use unnamed_ast::{AstCtx, BlockExpr};
+use unnamed_ast::{AstCtx, Item};
 use unnamed_common::{IntoReport, Source, SourceCache};
 use unnamed_dump::{ast::Dump, Theme as DumpTheme};
 use unnamed_lexer::Lexer;
@@ -45,7 +45,7 @@ fn main() {
     setup_logging();
 
     const SOURCE: &'static str = r#"
-        {
+        fn test(a: int32): int32 {
             var a = 0;
             while a > 10 {
                 a = a - 1;
@@ -68,7 +68,7 @@ fn main() {
     let mut ast_ctx = AstCtx::new();
 
     let ast = unwrap_or_report(
-        BlockExpr::parse(&mut parser, &mut ast_ctx),
+        Item::parse(&mut parser, &mut ast_ctx),
         &source_cache,
         source,
     );
