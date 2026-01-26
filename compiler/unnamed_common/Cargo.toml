@@ -5,3 +5,6 @@ edition = "2021"
 
 [dependencies]
 ariadne = { workspace = true }
+cranelift-entity = { workspace = true }
+boxcar = "0.2.14"
+dashmap = "=7.0.0-rc2"

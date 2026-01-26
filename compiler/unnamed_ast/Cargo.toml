@@ -6,5 +6,6 @@ edition = "2021"
 [dependencies]
 unnamed_common = { workspace = true }
 unnamed_tree = { workspace = true }
+cranelift-entity = { workspace = true }
 petgraph = { workspace = true }
 smallvec = { workspace = true }

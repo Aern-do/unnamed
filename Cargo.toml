@@ -18,6 +18,7 @@ unnamed_parser = { path = "compiler/unnamed_parser" }
 unnamed_ast = { path = "compiler/unnamed_ast" }
 unnamed_tree = { path = "compiler/unnamed_tree" }
 unnamed_dump = { path = "compiler/unnamed_dump" }
+cranelift-entity = "0.128.0"
 owo-colors = "4.2.3"
 tracing = "0.1.44"
 ariadne = "0.5.1"

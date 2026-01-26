@@ -2,35 +2,42 @@ pub mod expr;
 pub mod item;
 pub mod stmt;
 pub mod ty;
-pub mod visitor;
 
-use unnamed_common::{Span, Spanned};
-pub use expr::{BinOp, Expr, ExprIdx, Exprs};
+pub use expr::*;
 pub use item::*;
-pub use stmt::{Alternate, AlternateKind, Block, IfStmt, Stmt, StmtIdx, Stmts, VarStmt};
+pub use stmt::*;
 pub use ty::*;
-pub use visitor::Visitor;
+use unnamed_common::{Span, Spanned, StrIdx};
 
-#[derive(Debug, Default)]
-pub struct AstCtx<'s> {
-    pub exprs: Exprs<'s>,
-    pub stmts: Stmts<'s>,
+#[derive(Debug)]
+pub struct AstCtx {
+    pub exprs: Exprs,
+    pub stmts: Stmts,
+    pub types: Types,
+    pub args: Args
 }
 
-impl<'s> AstCtx<'s> {
+impl AstCtx {
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            exprs: Exprs::new(),
+            stmts: Stmts::new(),
+            types: Types::new(),
+            args: Args::new()
+        }
     }
 }
 
-#[derive(Debug, Clone)]
-pub struct Ident<'s> {
-    pub ident: &'s str,
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct Ident {
+    pub ident: StrIdx,
     pub span: Span,
 }
 
-impl<'s> Spanned for Ident<'s> {
-    fn span(&self) -> Span {
+impl Spanned for Ident {
+    type Ctx = ();
+
+    fn span(&self, _ctx: &Self::Ctx) -> Span {
         self.span
     }
 }

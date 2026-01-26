@@ -1,14 +1,14 @@
-use smallvec::SmallVec;
-use unnamed_common::{define_index_type, IndexVec, Span, Spanned};
+use crate::{AstCtx, Ident};
+use cranelift_entity::{entity_impl, EntityList};
+use unnamed_common::{entity_ctx::EntityCtx, Span, Spanned, StrIdx};
 
-define_index_type! {
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub struct ExprIdx;
-}
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct ExprIdx(u32);
+entity_impl!(ExprIdx, "Expr");
 
-pub type Exprs<'s> = IndexVec<ExprIdx, Expr<'s>>;
+pub type Exprs = EntityCtx<ExprIdx, Expr>;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum BinOp {
     Add,
     Sub,
@@ -28,51 +28,104 @@ pub enum BinOp {
     BitAnd,
     BitXor,
     BitShl,
-    BitShr
+    BitShr,
 }
 
-#[derive(Debug, Clone)]
-pub enum Expr<'s> {
-    Ident(&'s str, Span),
+impl BinOp {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            BinOp::Add => "+",
+            BinOp::Sub => "-",
+            BinOp::Mul => "*",
+            BinOp::Div => "/",
+            BinOp::Eq => "==",
+            BinOp::Neq => "!=",
+            BinOp::Lt => "<",
+            BinOp::LtEq => "<=",
+            BinOp::Gt => ">",
+            BinOp::GtEq => ">=",
+            BinOp::And => "&&",
+            BinOp::Or => "||",
+            BinOp::BitOr => "|",
+            BinOp::BitAnd => "&",
+            BinOp::BitXor => "^",
+            BinOp::BitShl => "<<",
+            BinOp::BitShr => ">>",
+        }
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum Expr {
+    Ident(Ident),
     Int(u64, Span),
-    Str(String, Span),
+    Str(StrIdx, Span),
 
     Bin(BinExpr),
-    Asgmt(AsgmtExpr<'s>),
-    Call(CallExpr<'s>)
+    Asgmt(AsgmtExpr),
+    Call(CallExpr),
 }
 
-#[derive(Debug, Clone)]
+impl Spanned for Expr {
+    type Ctx = AstCtx;
+
+    fn span(&self, _ctx: &Self::Ctx) -> Span {
+        match self {
+            Expr::Ident(ident) => ident.span(&()),
+            Expr::Int(_, span) => *span,
+            Expr::Str(_, span) => *span,
+            Expr::Bin(bin_expr) => bin_expr.span(&()),
+            Expr::Asgmt(asgmt_expr) => asgmt_expr.span(&()),
+            Expr::Call(call_expr) => call_expr.span(&()),
+        }
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub struct BinExpr {
     pub lhs: ExprIdx,
     pub op: BinOp,
     pub rhs: ExprIdx,
+
     pub span: Span,
 }
 
-#[derive(Debug, Clone)]
-pub struct AsgmtExpr<'s> {
-    pub var: &'s str,
+impl Spanned for BinExpr {
+    type Ctx = ();
+
+    fn span(&self, _ctx: &Self::Ctx) -> Span {
+        self.span
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct AsgmtExpr {
+    pub var: StrIdx,
     pub value: ExprIdx,
+
     pub span: Span,
 }
 
-#[derive(Debug, Clone)]
-pub struct CallExpr<'s> {
-    pub name: &'s str,
-    pub args: SmallVec<ExprIdx, 16>,
-    pub span: Span
+impl Spanned for AsgmtExpr {
+    type Ctx = ();
+
+    fn span(&self, _ctx: &Self::Ctx) -> Span {
+        self.span
+    }
 }
 
-impl<'s> Spanned for Expr<'s> {
-    fn span(&self) -> Span {
-        match self {
-            Expr::Ident(.., span) => *span,
-            Expr::Int(.., span) => *span,
-            Expr::Str(.., span) => *span,
-            Expr::Bin(bin) => bin.span,
-            Expr::Asgmt(asgmt) => asgmt.span,
-            Expr::Call(call) => call.span,
-        }
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct CallExpr {
+    pub name: Ident,
+    pub args: EntityList<ExprIdx>,
+
+    pub span: Span,
+}
+
+impl Spanned for CallExpr {
+    type Ctx = ();
+
+    fn span(&self, _ctx: &Self::Ctx) -> Span {
+        self.span
     }
 }

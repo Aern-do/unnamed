@@ -43,6 +43,18 @@ impl Add<Span> for Span {
     }
 }
 
+impl Add<Option<Span>> for Span {
+    type Output = Span;
+
+    fn add(self, rhs: Option<Span>) -> Self::Output {
+        if let Some(rhs) = rhs {
+            self + rhs
+        } else {
+            self
+        }
+    }
+}
+
 impl AddAssign<Span> for Span {
     fn add_assign(&mut self, rhs: Span) {
         *self = *self + rhs
@@ -89,11 +101,13 @@ impl Display for Position {
 }
 
 pub trait Spanned {
-    fn span(&self) -> Span;
+    type Ctx;
+    fn span(&self, ctx: &Self::Ctx) -> Span;
 }
 
 impl<T> Spanned for (T, Span) {
-    fn span(&self) -> Span {
+    type Ctx = ();
+    fn span(&self, _ctx: &Self::Ctx) -> Span {
         self.1
     }
 }

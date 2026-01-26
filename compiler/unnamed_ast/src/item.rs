@@ -1,42 +1,57 @@
-use unnamed_common::{Span, Spanned};
+use crate::{AstCtx, Block, Ident, Ty};
+use cranelift_entity::{entity_impl, EntityList};
+use unnamed_common::{EntityCtx, Span, Spanned};
 
-use crate::{Block, Ident, Type};
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct ArgIdx(u32);
+entity_impl!(ArgIdx, "Arg");
+
+pub type Args = EntityCtx<ArgIdx, Arg>;
 
 #[derive(Debug, Clone)]
-pub enum Item<'s> {
-    Fn(FnItem<'s>),
+pub enum Item {
+    Fn(FnItem),
 }
 
-impl<'s> Spanned for Item<'s> {
-    fn span(&self) -> Span {
+impl Spanned for Item {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
         match self {
-            Item::Fn(fn_item) => fn_item.span(),
+            Item::Fn(fn_item) => fn_item.span(ctx),
         }
     }
 }
 
 #[derive(Debug, Clone)]
-pub struct FnItem<'s> {
-    pub name: Ident<'s>,
-    pub args: Vec<Arg<'s>>,
-    pub ret_ty: Type<'s>,
+pub struct FnItem {
+    pub name: Ident,
+    pub args: EntityList<ArgIdx>,
+    pub ret_ty: Ty,
     pub block: Block,
 }
 
-impl<'s> Spanned for FnItem<'s> {
-    fn span(&self) -> Span {
-        self.name.span() + self.ret_ty.span() + self.block.span()
+impl Spanned for FnItem {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        self.name.span(&())
+            + ctx.args.span_of(self.args, ctx)
+            + self.ret_ty.span(ctx)
+            + self.block.span(&())
     }
 }
 
 #[derive(Debug, Clone)]
-pub struct Arg<'s> {
-    pub name: Ident<'s>,
-    pub ty: Type<'s>,
+pub struct Arg {
+    pub name: Ident,
+    pub ty: Ty,
 }
 
-impl<'s> Spanned for Arg<'s> {
-    fn span(&self) -> Span {
-        self.name.span() + self.ty.span()
+impl Spanned for Arg {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &AstCtx) -> Span {
+        self.name.span(&()) + self.ty.span(ctx)
     }
 }

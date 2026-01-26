@@ -1,5 +1,5 @@
 use tracing::{debug, instrument};
-use unnamed_ast::{Arg, AstCtx, Block, FnItem, Ident, Item, Type};
+use unnamed_ast::{Arg, AstCtx, Block, FnItem, Ident, Item, Ty};
 use unnamed_lexer::{Token, TokenKind};
 
 use crate::{parse_delimited, parse_separated0, Error, Parse, Parser};
@@ -44,7 +44,7 @@ impl<'s> Parse<'s> for FnItem<'s> {
 
         debug!("parsing return type");
         parser.consume(&[TokenKind::Colon])?;
-        let ret_ty = Type::parse(parser, ctx)?;
+        let ret_ty = Ty::parse(parser, ctx)?;
 
         debug!("parsing body");
         let block = Block::parse(parser, ctx)?;
@@ -66,7 +66,7 @@ impl<'s> Parse<'s> for Arg<'s> {
     {
         let name = Ident::parse(parser, ctx)?;
         parser.consume(&[TokenKind::Colon])?;
-        let ty = Type::parse(parser, ctx)?;
+        let ty = Ty::parse(parser, ctx)?;
 
         Ok(Arg { name, ty })
     }
