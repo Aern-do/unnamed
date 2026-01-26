@@ -17,6 +17,10 @@ impl<K: EntityRef + ReservedValue, V> EntityCtx<K, V> {
             list_pool: ListPool::new(),
         }
     }
+
+    pub fn push(&mut self, value: V) -> K {
+        self.map.push(value)
+    }
 }
 
 impl<K: EntityRef + ReservedValue, V: Spanned> EntityCtx<K, V> {

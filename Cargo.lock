@@ -454,6 +454,7 @@ name = "unnamed_parser"
 version = "0.1.0"
 dependencies = [
  "ariadne",
+ "cranelift-entity",
  "smallvec 2.0.0-alpha.11",
  "tracing",
  "unnamed_ast",

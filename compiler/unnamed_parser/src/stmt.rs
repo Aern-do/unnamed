@@ -1,17 +1,14 @@
 use crate::{expr::EXPR_START, util::parse_delimited, Error, Parse, Parser};
-use smallvec::SmallVec;
+use cranelift_entity::EntityList;
 use unnamed_ast::{
     stmt::{Alternate, Block, ReturnStmt, WhileStmt},
-    AlternateKind, AstCtx, Expr, IfStmt, Stmt, VarStmt,
+    AstCtx, Expr, Ident, IfStmt, Stmt, VarStmt,
 };
 use unnamed_common::Spanned;
-use unnamed_lexer::{Token, TokenKind};
+use unnamed_lexer::TokenKind;
 
-impl<'s> Parse<'s> for Stmt<'s> {
-    fn parse<T>(parser: &mut Parser<'s, T>, ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>,
-    {
+impl<'s> Parse<'s> for Stmt {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
         let token = parser.peek()?;
 
         let (stmt, semicolon) = match token.kind {
@@ -33,11 +30,9 @@ impl<'s> Parse<'s> for Stmt<'s> {
             }
             _ => {
                 let expr = Expr::parse(parser, ctx)?;
-                let expr_span = expr.span();
-
                 let expr = ctx.exprs.push(expr);
 
-                (Stmt::Expr(expr, expr_span), true)
+                (Stmt::Expr(expr), true)
             }
         };
 
@@ -50,22 +45,18 @@ impl<'s> Parse<'s> for Stmt<'s> {
 }
 
 impl<'s> Parse<'s> for Block {
-    fn parse<T>(parser: &mut Parser<'s, T>, ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>,
-    {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
         let (stmts, span) = parse_delimited(
             parser,
             TokenKind::LeftBrace,
             TokenKind::RightBrace,
             |parser| {
-                let mut stmts = SmallVec::new();
+                let mut stmts = EntityList::new();
                 while !parser.is_eof() && !parser.test(&[TokenKind::RightBrace]) {
                     let stmt = Stmt::parse(parser, ctx)?;
-
                     let stmt = ctx.stmts.push(stmt);
 
-                    stmts.push(stmt);
+                    stmts.push(stmt, &mut ctx.stmts.list_pool);
                 }
 
                 Ok(stmts)
@@ -77,13 +68,8 @@ impl<'s> Parse<'s> for Block {
 }
 
 impl<'s> Parse<'s> for IfStmt {
-    fn parse<T>(parser: &mut Parser<'s, T>, ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>,
-    {
-        let Token {
-            span: if_kw_span, ..
-        } = parser.consume(&[TokenKind::IfKw])?;
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
+        parser.consume(&[TokenKind::IfKw])?;
 
         let (test, ..) = parse_delimited(
             parser,
@@ -101,70 +87,49 @@ impl<'s> Parse<'s> for IfStmt {
             None
         };
 
-        let mut span = if_kw_span + consequent.span;
-        if let Some(alternate) = &alternate {
-            span += alternate.span;
-        }
-
         Ok(IfStmt {
             test,
             consequent,
             alternate,
-            span,
         })
     }
 }
 
 impl<'s> Parse<'s> for Alternate {
-    fn parse<T>(parser: &mut Parser<'s, T>, ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>,
-    {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
         if parser.test(&[TokenKind::IfKw]) {
             let stmt = IfStmt::parse(parser, ctx)?;
+            let stmt = ctx.stmts.push(Stmt::If(stmt));
 
-            Ok(Alternate {
-                span: stmt.span,
-                kind: AlternateKind::If(ctx.stmts.push(Stmt::If(stmt))),
-            })
+            Ok(Alternate::If(stmt))
         } else {
             let block = Block::parse(parser, ctx)?;
 
-            Ok(Alternate {
-                span: block.span,
-                kind: AlternateKind::Block(block),
-            })
+            Ok(Alternate::Block(block))
         }
     }
 }
 
-impl<'s> Parse<'s> for VarStmt<'s> {
-    fn parse<T>(parser: &mut Parser<'s, T>, ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>,
-    {
-        let var_kw = parser.consume(&[TokenKind::VarKw])?;
-        let name = parser.consume(&[TokenKind::Ident])?;
+impl<'s> Parse<'s> for VarStmt {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
+        parser.consume(&[TokenKind::VarKw])?;
+        let name = Ident::parse(parser, ctx)?;
 
         parser.consume(&[TokenKind::Asgmt])?;
         let init_expr = Expr::parse(parser, ctx)?;
 
         Ok(VarStmt {
-            span: var_kw.span + init_expr.span(),
-            name: name.slice,
+            name,
             init: ctx.exprs.push(init_expr),
         })
     }
 }
 
 impl<'s> Parse<'s> for WhileStmt {
-    fn parse<T>(parser: &mut Parser<'s, T>, ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>,
-    {
-        let while_kw = parser.consume(&[TokenKind::WhileKw])?;
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
+        parser.consume(&[TokenKind::WhileKw])?;
 
-        let (test_expr, text_expr_span) = parse_delimited(
+        let (test_expr, _) = parse_delimited(
             parser,
             TokenKind::LeftParen,
             TokenKind::RightParen,
@@ -173,7 +138,6 @@ impl<'s> Parse<'s> for WhileStmt {
         let body = Block::parse(parser, ctx)?;
 
         Ok(WhileStmt {
-            span: while_kw.span + text_expr_span,
             test: ctx.exprs.push(test_expr),
             body: body,
         })
@@ -181,17 +145,14 @@ impl<'s> Parse<'s> for WhileStmt {
 }
 
 impl<'s> Parse<'s> for ReturnStmt {
-    fn parse<T>(parser: &mut Parser<'s, T>, ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>,
-    {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
         let return_kw = parser.consume(&[TokenKind::ReturnKw])?;
 
         if parser.test(EXPR_START) {
             let expr = Expr::parse(parser, ctx)?;
 
             Ok(ReturnStmt {
-                span: return_kw.span + expr.span(),
+                span: return_kw.span + expr.span(&ctx),
                 value: Some(ctx.exprs.push(expr)),
             })
         } else {

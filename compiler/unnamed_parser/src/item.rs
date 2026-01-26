@@ -1,15 +1,13 @@
+use cranelift_entity::EntityList;
 use tracing::{debug, instrument};
 use unnamed_ast::{Arg, AstCtx, Block, FnItem, Ident, Item, Ty};
-use unnamed_lexer::{Token, TokenKind};
+use unnamed_lexer::TokenKind;
 
-use crate::{parse_delimited, parse_separated0, Error, Parse, Parser};
+use crate::{Error, Parse, Parser, parse_delimited};
 
-impl<'s> Parse<'s> for Item<'s> {
+impl<'s> Parse<'s> for Item {
     #[instrument(name = "parse_item", level = "debug", skip_all)]
-    fn parse<T>(parser: &mut Parser<'s, T>, ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>,
-    {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
         let token = parser.consume(&[TokenKind::FnKw])?;
 
         match token.kind {
@@ -23,22 +21,29 @@ impl<'s> Parse<'s> for Item<'s> {
     }
 }
 
-impl<'s> Parse<'s> for FnItem<'s> {
+impl<'s> Parse<'s> for FnItem {
     #[instrument(name = "parse_fn_item", level = "debug", skip_all)]
-    fn parse<T>(parser: &mut Parser<'s, T>, ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>,
-    {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
         let name = Ident::parse(parser, ctx)?;
         debug!("parsing arguments");
-        let ((args, _), _) = parse_delimited(
+        let (args, _) = parse_delimited(
             parser,
             TokenKind::LeftParen,
             TokenKind::RightParen,
             |parser| {
-                Ok(parse_separated0(parser, TokenKind::Comma, |parser| {
-                    Arg::parse(parser, ctx)
-                })?)
+                let mut args = EntityList::new();
+
+                while !parser.is_eof() && !parser.test(&[TokenKind::Comma]) {
+                    let arg = Arg::parse(parser, ctx)?;
+                    let arg = ctx.args.push(arg);
+                    args.push(arg, &mut ctx.args.list_pool);
+
+                    if !parser.test_consume(&[TokenKind::Comma]) {
+                        break;
+                    }
+                }
+
+                Ok(args)
             },
         )?;
 
@@ -58,12 +63,9 @@ impl<'s> Parse<'s> for FnItem<'s> {
     }
 }
 
-impl<'s> Parse<'s> for Arg<'s> {
+impl<'s> Parse<'s> for Arg {
     #[instrument(name = "parse_arg", level = "debug", skip_all)]
-    fn parse<T>(parser: &mut Parser<'s, T>, ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>,
-    {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
         let name = Ident::parse(parser, ctx)?;
         parser.consume(&[TokenKind::Colon])?;
         let ty = Ty::parse(parser, ctx)?;

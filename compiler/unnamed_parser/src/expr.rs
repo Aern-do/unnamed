@@ -1,11 +1,11 @@
-use smallvec::SmallVec;
+use cranelift_entity::EntityList;
 use tracing::instrument;
 use unnamed_ast::{
     expr::{AsgmtExpr, BinExpr, CallExpr},
-    AstCtx, BinOp, Expr,
+    AstCtx, BinOp, Expr, Ident,
 };
-use unnamed_common::Spanned;
-use unnamed_lexer::{Token, TokenKind};
+use unnamed_common::{interner, Spanned};
+use unnamed_lexer::TokenKind;
 
 use crate::{util::parse_delimited, Error, ErrorKind, Parse, Parser};
 
@@ -16,12 +16,9 @@ pub const EXPR_START: &[TokenKind] = &[
     TokenKind::LeftParen,
 ];
 
-impl<'s> Parse<'s> for Expr<'s> {
+impl<'s> Parse<'s> for Expr {
     #[instrument(name = "parse_expr", skip_all)]
-    fn parse<T>(parser: &mut Parser<'s, T>, ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>,
-    {
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
         parse_assignment(parser, ctx)
     }
 }
@@ -31,13 +28,10 @@ macro_rules! binop {
         $name:ident, $next:ident,
         [$($token_op:ident),* $(,)?]
     ) => {
-        pub fn $name<'s, T>(
-            parser: &mut Parser<'s, T>,
-            ctx: &mut AstCtx<'s>,
-        ) -> Result<Expr<'s>, Error>
-        where
-            T: Iterator<Item = Token<'s>>,
-        {
+        pub fn $name<'s>(
+            parser: &mut Parser<'s>,
+            ctx: &mut AstCtx,
+        ) -> Result<Expr, Error> {
             let mut lhs = $next(parser, ctx)?;
 
             while parser.test(&[$(TokenKind::$token_op),*]) {
@@ -50,7 +44,7 @@ macro_rules! binop {
                 let rhs = $next(parser, ctx)?;
 
                 lhs = Expr::Bin(BinExpr {
-                    span: lhs.span() + rhs.span(),
+                    span: lhs.span(&ctx) + rhs.span(&ctx),
                     lhs: ctx.exprs.push(lhs),
                     op,
                     rhs: ctx.exprs.push(rhs),
@@ -74,13 +68,7 @@ binop!(parse_comparison, parse_additive, [Lt, LtEq, Gt, GtEq]);
 binop!(parse_additive, parse_multiplicative, [Add, Sub]);
 binop!(parse_multiplicative, parse_primary, [Mul, Div]);
 
-pub fn parse_assignment<'s, T>(
-    parser: &mut Parser<'s, T>,
-    ctx: &mut AstCtx<'s>,
-) -> Result<Expr<'s>, Error>
-where
-    T: Iterator<Item = Token<'s>>,
-{
+pub fn parse_assignment<'s>(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Expr, Error> {
     let mut lhs = parse_logical_or(parser, ctx)?;
 
     while parser.test(&[TokenKind::Asgmt]) {
@@ -88,11 +76,11 @@ where
         let rhs = parse_assignment(parser, ctx)?;
 
         let Expr::Ident(var, ..) = lhs else {
-            return Err(Error::new(lhs.span(), ErrorKind::InvalidAssignment));
+            return Err(Error::new(lhs.span(&ctx), ErrorKind::InvalidAssignment));
         };
 
         lhs = Expr::Asgmt(AsgmtExpr {
-            span: lhs.span() + rhs.span(),
+            span: lhs.span(&ctx) + rhs.span(&ctx),
             var,
             value: ctx.exprs.push(rhs),
         });
@@ -101,13 +89,7 @@ where
     Ok(lhs)
 }
 
-pub fn parse_primary<'s, T>(
-    parser: &mut Parser<'s, T>,
-    ctx: &mut AstCtx<'s>,
-) -> Result<Expr<'s>, Error>
-where
-    T: Iterator<Item = Token<'s>>,
-{
+pub fn parse_primary<'s>(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Expr, Error> {
     let token = parser.consume(&[
         TokenKind::Int,
         TokenKind::Str,
@@ -123,47 +105,42 @@ where
         }
         TokenKind::Str => {
             let value = token.string();
+            let value = interner::DEFAULT.insert(value);
+
             Expr::Str(value, span)
         }
         TokenKind::Ident => {
+            let ident = interner::DEFAULT.insert(token.slice);
+            let ident = Ident { ident, span };
+
             if parser.test(&[TokenKind::LeftParen]) {
-                let expr = parse_call_expr(token, parser, ctx)?;
+                let expr = parse_call_expr(ident, parser, ctx)?;
                 Expr::Call(expr)
             } else {
-                Expr::Ident(token.slice, span)
+                Expr::Ident(ident)
             }
         }
         _ => unreachable!(),
     })
 }
 
-#[instrument(
-    skip(parser, ctx),
-    fields(name = %name)
-)]
-pub fn parse_call_expr<'s, T>(
-    Token {
-        slice: name,
-        span: name_span,
-        ..
-    }: Token<'s>,
-    parser: &mut Parser<'s, T>,
-    ctx: &mut AstCtx<'s>,
-) -> Result<CallExpr<'s>, Error>
-where
-    T: Iterator<Item = Token<'s>>,
-{
+#[instrument(skip(parser, ctx))]
+pub fn parse_call_expr<'s>(
+    name: Ident,
+    parser: &mut Parser<'s>,
+    ctx: &mut AstCtx,
+) -> Result<CallExpr, Error> {
     let (args, args_span) = parse_delimited(
         parser,
         TokenKind::LeftParen,
         TokenKind::RightParen,
         |parser| {
-            let mut args = SmallVec::new();
+            let mut args = EntityList::new();
 
             while !parser.is_eof() && !parser.test(&[TokenKind::Comma]) {
                 let expr = Expr::parse(parser, ctx)?;
                 let expr = ctx.exprs.push(expr);
-                args.push(expr);
+                args.push(expr, &mut ctx.exprs.list_pool);
 
                 if !parser.test_consume(&[TokenKind::Comma]) {
                     break;
@@ -177,6 +154,6 @@ where
     Ok(CallExpr {
         name,
         args,
-        span: name_span + args_span,
+        span: name.span(&()) + args_span,
     })
 }

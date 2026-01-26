@@ -7,28 +7,23 @@ pub mod util;
 
 pub use error::{Error, ErrorKind};
 use smallvec::SmallVec;
+use std::{iter::Peekable, vec::IntoIter};
 use tracing::trace;
-use std::iter::Peekable;
 use unnamed_ast::{AstCtx, Ident};
+use unnamed_common::interner;
 use unnamed_lexer::{Token, TokenKind};
 
 pub use util::*;
 
 #[derive(Debug, Clone)]
-pub struct Parser<'s, T>
-where
-    T: Iterator<Item = Token<'s>>,
-{
-    tokens: Peekable<T>,
+pub struct Parser<'s> {
+    tokens: Peekable<IntoIter<Token<'s>>>,
 }
 
-impl<'s, T> Parser<'s, T>
-where
-    T: Iterator<Item = Token<'s>>,
-{
-    pub fn new(tokens: T) -> Self {
+impl<'s> Parser<'s> {
+    pub fn new(tokens: Vec<Token<'s>>) -> Self {
         Self {
-            tokens: tokens.peekable(),
+            tokens: tokens.into_iter().peekable(),
         }
     }
 
@@ -86,21 +81,17 @@ where
 }
 
 pub trait Parse<'s>: Sized {
-    fn parse<T>(parser: &mut Parser<'s, T>, ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>;
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error>;
 }
 
-impl<'s> Parse<'s> for Ident<'s> {
-    fn parse<T>(parser: &mut Parser<'s, T>, _ctx: &mut AstCtx<'s>) -> Result<Self, Error>
-    where
-        T: Iterator<Item = Token<'s>>,
+impl<'s> Parse<'s> for Ident {
+fn parse(parser: &mut Parser<'s>, _ctx: &mut AstCtx) -> Result<Self, Error>
     {
-        let token = parser.consume(&[TokenKind::Ident])?;
+        let Token {
+            slice: ident, span, ..
+        } = parser.consume(&[TokenKind::Ident])?;
+        let ident = interner::DEFAULT.insert(ident);
 
-        Ok(Ident {
-            ident: token.slice,
-            span: token.span,
-        })
+        Ok(Ident { ident, span })
     }
 }

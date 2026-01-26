@@ -7,6 +7,7 @@ edition = "2021"
 unnamed_lexer = { workspace = true }
 unnamed_common = { workspace = true }
 unnamed_ast = { workspace = true }
+cranelift-entity = { workspace = true }
 tracing = { workspace = true }
 ariadne = { workspace = true }
 smallvec = { workspace = true }

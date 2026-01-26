@@ -1,7 +1,7 @@
 use cranelift_entity::{entity_impl, EntityList};
 use unnamed_common::{EntityCtx, Span, Spanned, StrIdx};
 
-use crate::{AstCtx, ExprIdx};
+use crate::{AstCtx, ExprIdx, Ident};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct StmtIdx(u32);
@@ -38,10 +38,10 @@ impl Spanned for Stmt {
 
     fn span(&self, ctx: &Self::Ctx) -> Span {
         match self {
-            Stmt::If(if_stmt) => if_stmt.span,
-            Stmt::While(while_stmt) => while_stmt.span,
-            Stmt::Var(var_stmt) => var_stmt.span,
-            Stmt::Return(return_stmt) => return_stmt.span,
+            Stmt::If(if_stmt) => if_stmt.span(ctx),
+            Stmt::While(while_stmt) => while_stmt.span(ctx),
+            Stmt::Var(var_stmt) => var_stmt.span(&ctx),
+            Stmt::Return(return_stmt) => return_stmt.span(&()),
             Stmt::Expr(expr_idx) => ctx.exprs[*expr_idx].span(ctx),
         }
     }
@@ -52,15 +52,15 @@ pub struct IfStmt {
     pub test: ExprIdx,
     pub consequent: Block,
     pub alternate: Option<Alternate>,
-
-    pub span: Span,
 }
 
 impl Spanned for IfStmt {
-    type Ctx = ();
+    type Ctx = AstCtx;
 
-    fn span(&self, _ctx: &Self::Ctx) -> Span {
-        self.span
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        ctx.exprs[self.test].span(ctx)
+            + self.consequent.span(&())
+            + self.alternate.as_ref().map(|alternate| alternate.span(ctx))
     }
 }
 
@@ -86,17 +86,15 @@ impl Spanned for Alternate {
 
 #[derive(Debug, Clone)]
 pub struct VarStmt {
-    pub name: StrIdx,
+    pub name: Ident,
     pub init: ExprIdx,
-
-    pub span: Span,
 }
 
 impl Spanned for VarStmt {
-    type Ctx = ();
+    type Ctx = AstCtx;
 
-    fn span(&self, _ctx: &Self::Ctx) -> Span {
-        self.span
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        self.name.span(&()) + ctx.exprs[self.init].span(ctx)
     }
 }
 
@@ -104,22 +102,19 @@ impl Spanned for VarStmt {
 pub struct WhileStmt {
     pub test: ExprIdx,
     pub body: Block,
-
-    pub span: Span,
 }
 
 impl Spanned for WhileStmt {
-    type Ctx = ();
+    type Ctx = AstCtx;
 
-    fn span(&self, _ctx: &Self::Ctx) -> Span {
-        self.span
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        ctx.exprs[self.test].span(ctx) + self.body.span(&())
     }
 }
 
 #[derive(Debug, Clone)]
 pub struct ReturnStmt {
     pub value: Option<ExprIdx>,
-
     pub span: Span,
 }
 

@@ -100,7 +100,7 @@ impl Spanned for BinExpr {
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub struct AsgmtExpr {
-    pub var: StrIdx,
+    pub var: Ident,
     pub value: ExprIdx,
 
     pub span: Span,
