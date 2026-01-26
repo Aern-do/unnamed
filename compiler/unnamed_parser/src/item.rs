@@ -3,7 +3,7 @@ use tracing::{debug, instrument};
 use unnamed_ast::{Arg, AstCtx, Block, FnItem, Ident, Item, Ty};
 use unnamed_lexer::TokenKind;
 
-use crate::{Error, Parse, Parser, parse_delimited};
+use crate::{parse_delimited, Error, Parse, Parser};
 
 impl<'s> Parse<'s> for Item {
     #[instrument(name = "parse_item", level = "debug", skip_all)]

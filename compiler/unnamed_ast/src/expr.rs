@@ -58,12 +58,19 @@ impl BinOp {
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum Expr {
     Ident(Ident),
-    Int(u64, Span),
-    Str(StrIdx, Span),
+    Int(Span, u64),
+    Str(Span, StrIdx),
 
+    Block(BlockExpr),
     Bin(BinExpr),
     Asgmt(AsgmtExpr),
     Call(CallExpr),
+}
+
+impl Expr {
+    pub fn requires_semicolon(&self) -> bool {
+        false
+    }
 }
 
 impl Spanned for Expr {
@@ -72,12 +79,29 @@ impl Spanned for Expr {
     fn span(&self, _ctx: &Self::Ctx) -> Span {
         match self {
             Expr::Ident(ident) => ident.span(&()),
-            Expr::Int(_, span) => *span,
-            Expr::Str(_, span) => *span,
+            Expr::Int(span, ..) => *span,
+            Expr::Str(span, ..) => *span,
+            Expr::Block(block_expr) => block_expr.span(&()),
             Expr::Bin(bin_expr) => bin_expr.span(&()),
             Expr::Asgmt(asgmt_expr) => asgmt_expr.span(&()),
             Expr::Call(call_expr) => call_expr.span(&()),
         }
+    }
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub struct BlockExpr {
+    pub exprs: EntityList<ExprIdx>,
+    pub tail: Option<ExprIdx>,
+
+    pub span: Span,
+}
+
+impl Spanned for BlockExpr {
+    type Ctx = ();
+
+    fn span(&self, _ctx: &Self::Ctx) -> Span {
+        self.span
     }
 }
 

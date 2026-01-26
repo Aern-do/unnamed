@@ -14,7 +14,7 @@ pub struct AstCtx {
     pub exprs: Exprs,
     pub stmts: Stmts,
     pub types: Types,
-    pub args: Args
+    pub args: Args,
 }
 
 impl AstCtx {
@@ -23,7 +23,7 @@ impl AstCtx {
             exprs: Exprs::new(),
             stmts: Stmts::new(),
             types: Types::new(),
-            args: Args::new()
+            args: Args::new(),
         }
     }
 }

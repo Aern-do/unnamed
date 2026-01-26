@@ -4,7 +4,7 @@ use owo_colors::Style;
 pub struct Theme {
     pub punctuation: Style,
     pub field: Style,
-    pub node: Style
+    pub node: Style,
 }
 
 impl Theme {

@@ -1,5 +1,5 @@
 use cranelift_entity::{entity_impl, EntityList};
-use unnamed_common::{EntityCtx, Span, Spanned, StrIdx};
+use unnamed_common::{EntityCtx, Span, Spanned};
 
 use crate::{AstCtx, ExprIdx, Ident};
 

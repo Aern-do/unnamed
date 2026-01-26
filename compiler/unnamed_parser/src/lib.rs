@@ -85,8 +85,7 @@ pub trait Parse<'s>: Sized {
 }
 
 impl<'s> Parse<'s> for Ident {
-fn parse(parser: &mut Parser<'s>, _ctx: &mut AstCtx) -> Result<Self, Error>
-    {
+    fn parse(parser: &mut Parser<'s>, _ctx: &mut AstCtx) -> Result<Self, Error> {
         let Token {
             slice: ident, span, ..
         } = parser.consume(&[TokenKind::Ident])?;

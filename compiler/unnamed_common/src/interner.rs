@@ -22,7 +22,7 @@ impl Interner {
 
     pub fn insert<S: ToString>(&self, str: S) -> StrIdx {
         let str = str.to_string();
-        
+
         match self.map.entry(str.clone()) {
             Entry::Occupied(occupied) => *occupied.get(),
             Entry::Vacant(vacant) => {

@@ -1,8 +1,8 @@
 use cranelift_entity::EntityList;
-use tracing::instrument;
+use tracing::{debug, instrument};
 use unnamed_ast::{
     expr::{AsgmtExpr, BinExpr, CallExpr},
-    AstCtx, BinOp, Expr, Ident,
+    AstCtx, BinOp, BlockExpr, Expr, Ident,
 };
 use unnamed_common::{interner, Spanned};
 use unnamed_lexer::TokenKind;
@@ -20,6 +20,38 @@ impl<'s> Parse<'s> for Expr {
     #[instrument(name = "parse_expr", skip_all)]
     fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
         parse_assignment(parser, ctx)
+    }
+}
+
+impl<'s> Parse<'s> for BlockExpr {
+    #[instrument(name = "parse_block_expr", skip_all)]
+    fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
+        let ((exprs, tail), span) = parse_delimited(
+            parser,
+            TokenKind::LeftBrace,
+            TokenKind::RightBrace,
+            |parser| {
+                let mut exprs = EntityList::new();
+                let mut tail = None;
+
+                while !parser.test(&[TokenKind::RightBrace]) && !parser.is_eof() {
+                    let expr = Expr::parse(parser, ctx)?;
+                    let expr = ctx.exprs.push(expr);
+
+                    if parser.test(&[TokenKind::RightBrace]) {
+                        debug!("tail expression in the block found");
+                        tail = Some(expr)
+                    } else {
+                        parser.consume(&[TokenKind::Semicolon])?;
+                        exprs.push(expr, &mut ctx.exprs.list_pool);
+                    }
+                }
+
+                Ok((exprs, tail))
+            },
+        )?;
+
+        Ok(BlockExpr { exprs, tail, span })
     }
 }
 
@@ -90,38 +122,49 @@ pub fn parse_assignment<'s>(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result
 }
 
 pub fn parse_primary<'s>(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Expr, Error> {
-    let token = parser.consume(&[
-        TokenKind::Int,
-        TokenKind::Str,
-        TokenKind::Ident,
-        TokenKind::LeftParen,
-    ])?;
-    let span = token.span;
-
-    Ok(match token.kind {
+    match parser.peek().map(|token| token.kind)? {
         TokenKind::Int => {
-            let value = token.number();
-            Expr::Int(value, span)
+            let token = parser.consume(&[TokenKind::Int])?;
+            Ok(Expr::Int(token.span, token.number()))
         }
         TokenKind::Str => {
-            let value = token.string();
-            let value = interner::DEFAULT.insert(value);
+            let token = parser.consume(&[TokenKind::Str])?;
 
-            Expr::Str(value, span)
+            Ok(Expr::Str(
+                token.span,
+                interner::DEFAULT.insert(token.string()),
+            ))
         }
         TokenKind::Ident => {
-            let ident = interner::DEFAULT.insert(token.slice);
-            let ident = Ident { ident, span };
+            let token = parser.consume(&[TokenKind::Ident])?;
+            let ident = Ident {
+                ident: interner::DEFAULT.insert(token.slice),
+                span: token.span,
+            };
 
             if parser.test(&[TokenKind::LeftParen]) {
-                let expr = parse_call_expr(ident, parser, ctx)?;
-                Expr::Call(expr)
+                Ok(Expr::Call(parse_call_expr(ident, parser, ctx)?))
             } else {
-                Expr::Ident(ident)
+                Ok(Expr::Ident(ident))
             }
         }
-        _ => unreachable!(),
-    })
+        TokenKind::LeftBrace => {
+            let block_expr = BlockExpr::parse(parser, ctx)?;
+            Ok(Expr::Block(block_expr))
+        }
+        TokenKind::LeftParen => {
+            todo!("")
+        }
+        _ => {
+            parser.consume(&[
+                TokenKind::Int,
+                TokenKind::Str,
+                TokenKind::Ident,
+                TokenKind::LeftParen,
+            ])?;
+            unreachable!()
+        }
+    }
 }
 
 #[instrument(skip(parser, ctx))]

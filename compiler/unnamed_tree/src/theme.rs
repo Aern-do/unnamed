@@ -7,7 +7,7 @@ pub struct Theme {
     pub corner: char,
     pub horizontal: char,
 
-    pub line: Style
+    pub line: Style,
 }
 
 impl Theme {
@@ -17,7 +17,7 @@ impl Theme {
         corner: '`',
         horizontal: '-',
 
-        line: Style::new().dimmed()
+        line: Style::new().dimmed(),
     };
 
     pub const UNICODE: Theme = Theme {
@@ -26,6 +26,6 @@ impl Theme {
         corner: '└',
         horizontal: '─',
 
-        line: Style::new().dimmed()
+        line: Style::new().dimmed(),
     };
 }
