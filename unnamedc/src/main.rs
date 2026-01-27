@@ -50,8 +50,15 @@ fn main() {
             y: int32,
         }
         
-        fn sum(vec2: Vec2): int32 {
-            vec2.x + vec2.y
+        fn new(x: int32, y: int32): Vec2 {
+            Vec2 { x, y }
+        }
+
+        fn add(lhs: Vec2, rhs: Vec2): Vec2 {
+            Vec2 {
+                x: lhs.x + rhs.x,
+                y: lhs.y + rhs.y
+            }
         }
     "#;
 

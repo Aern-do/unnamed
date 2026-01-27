@@ -15,6 +15,7 @@ pub struct AstCtx {
     pub types: Types,
     pub args: Args,
     pub fields: Fields,
+    pub field_inits: FieldInits,
 }
 
 impl AstCtx {
@@ -25,6 +26,7 @@ impl AstCtx {
             types: Types::new(),
             args: Args::new(),
             fields: Fields::new(),
+            field_inits: FieldInits::new()
         }
     }
 }

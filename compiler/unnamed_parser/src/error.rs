@@ -41,6 +41,7 @@ pub enum ErrorKind {
     UnexpectedEof,
     InvalidAssignment,
     InvalidCallTarget,
+    InvalidStructInitTarget,
     UnclosedDelemiter {
         open_delimiter: TokenKind,
         close_delimiter: TokenKind,
@@ -91,6 +92,7 @@ impl IntoReport for Error {
             ErrorKind::InvalidAssignment { .. } => "invalid assignment",
             ErrorKind::UnclosedDelemiter { .. } => "unclosed delimiter",
             ErrorKind::InvalidCallTarget => "invalid call target",
+            ErrorKind::InvalidStructInitTarget => "invalid struct init target",
         };
         report.set_message(message);
 

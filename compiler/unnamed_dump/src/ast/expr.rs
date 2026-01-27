@@ -1,5 +1,6 @@
 use unnamed_ast::{
-    Alternate, AsgmtExpr, AstCtx, BinExpr, BlockExpr, CallExpr, Expr, FieldAccessExpr, IfExpr, ReturnExpr, VarExpr, WhileExpr
+    Alternate, AsgmtExpr, AstCtx, BinExpr, BlockExpr, CallExpr, Expr, FieldAccessExpr, FieldInit,
+    IfExpr, ReturnExpr, StructInitExpr, VarExpr, WhileExpr,
 };
 use unnamed_common::{EntityListIterExt, Spanned, interner};
 
@@ -20,6 +21,7 @@ impl<'s> Dump for Expr {
             Expr::Var(var_expr) => var_expr.dump(ctx),
             Expr::Return(return_expr) => return_expr.dump(ctx),
             Expr::Bin(bin_expr) => bin_expr.dump(ctx),
+            Expr::StructInit(struct_init_expr) => struct_init_expr.dump(ctx),
             Expr::FieldAccess(field_access_expr) => field_access_expr.dump(ctx),
             Expr::Asgmt(asgmt_expr) => asgmt_expr.dump(ctx),
             Expr::Call(call_expr) => call_expr.dump(ctx),
@@ -113,6 +115,41 @@ impl Dump for BinExpr {
             .field("lhs", lhs.dump(ctx))
             .field("op", Node::new_static(self.op.as_str(), self.span))
             .field("rhs", rhs.dump(ctx))
+    }
+}
+
+impl Dump for StructInitExpr {
+    fn dump(&self, ctx: &AstCtx) -> Node {
+        let mut node =
+            Node::new_static("StructInitExpr", self.span(ctx)).field("name", self.name.dump(ctx));
+
+        if !self.fields.is_empty() {
+            let mut fields = Node::empty();
+
+            for field in self.fields.iter(&ctx.field_inits.list_pool) {
+                let field = ctx.field_inits[field];
+
+                fields = fields.children(field.dump(ctx))
+            }
+
+            node = node.field("fields", fields)
+        }
+
+        node
+    }
+}
+
+impl Dump for FieldInit {
+    fn dump(&self, ctx: &AstCtx) -> Node {
+        let mut node =
+            Node::new_static("FieldInit", self.span(ctx)).field("name", self.name.dump(ctx));
+
+        if let Some(value) = self.value {
+            let value = &ctx.exprs[value];
+            node = node.field("value", value.dump(ctx))
+        }
+
+        node
     }
 }
 

@@ -8,6 +8,12 @@ entity_impl!(ExprIdx, "Expr");
 
 pub type Exprs = EntityCtx<ExprIdx, Expr>;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct FieldInitIdx(u32);
+entity_impl!(FieldInitIdx, "FieldInit");
+
+pub type FieldInits = EntityCtx<FieldInitIdx, FieldInit>;
+
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum BinOp {
     Add,
@@ -68,6 +74,7 @@ pub enum Expr {
     Return(ReturnExpr),
 
     Bin(BinExpr),
+    StructInit(StructInitExpr),
     FieldAccess(FieldAccessExpr),
     Asgmt(AsgmtExpr),
     Call(CallExpr),
@@ -87,6 +94,7 @@ impl Spanned for Expr {
             Expr::Var(var_expr) => var_expr.span(ctx),
             Expr::Return(return_expr) => return_expr.span(&()),
             Expr::Bin(bin_expr) => bin_expr.span(&()),
+            Expr::StructInit(struct_init_expr) => struct_init_expr.span(ctx),
             Expr::FieldAccess(field_access) => field_access.span(ctx),
             Expr::Asgmt(asgmt_expr) => asgmt_expr.span(&()),
             Expr::Call(call_expr) => call_expr.span(&()),
@@ -124,6 +132,34 @@ impl Spanned for BinExpr {
 
     fn span(&self, _ctx: &Self::Ctx) -> Span {
         self.span
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StructInitExpr {
+    pub name: Ident,
+    pub fields: EntityList<FieldInitIdx>,
+}
+
+impl Spanned for StructInitExpr {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        self.name.span(&()) + ctx.field_inits.span_of(self.fields, ctx)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FieldInit {
+    pub name: Ident,
+    pub value: Option<ExprIdx>,
+}
+
+impl Spanned for FieldInit {
+    type Ctx = AstCtx;
+
+    fn span(&self, ctx: &Self::Ctx) -> Span {
+        self.name.span(&()) + self.value.map(|value| ctx.exprs[value].span(ctx))
     }
 }
 

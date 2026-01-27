@@ -2,8 +2,8 @@ use cranelift_entity::EntityList;
 use tracing::{debug, instrument};
 use unnamed_ast::{
     expr::{AsgmtExpr, BinExpr, CallExpr},
-    Alternate, AstCtx, BinOp, BlockExpr, Expr, FieldAccessExpr, Ident, IfExpr, ReturnExpr, Ty,
-    VarExpr, WhileExpr,
+    Alternate, AstCtx, BinOp, BlockExpr, Expr, FieldAccessExpr, FieldInit, Ident, IfExpr,
+    ReturnExpr, StructInitExpr, Ty, VarExpr, WhileExpr,
 };
 use unnamed_common::{interner, Spanned};
 use unnamed_lexer::TokenKind;
@@ -216,11 +216,60 @@ pub fn parse_assignment<'s>(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result
     Ok(lhs)
 }
 
+fn parse_struct_init_expr<'s>(
+    name: Ident,
+    parser: &mut Parser<'s>,
+    ctx: &mut AstCtx,
+) -> Result<StructInitExpr, Error> {
+    let (fields, _) = parse_delimited(
+        parser,
+        TokenKind::LeftBrace,
+        TokenKind::RightBrace,
+        |parser| {
+            let mut list = EntityList::new();
+
+            while !parser.test(&[TokenKind::RightBrace]) {
+                let name = Ident::parse(parser, ctx)?;
+
+                let value = if parser.test_consume(&[TokenKind::Colon]) {
+                    let expr = Expr::parse(parser, ctx)?;
+                    Some(ctx.exprs.push(expr))
+                } else {
+                    None
+                };
+
+                let field_init = FieldInit { name, value };
+                let field_init = ctx.field_inits.push(field_init);
+
+                list.push(field_init, &mut ctx.field_inits.list_pool);
+
+                if !parser.test(&[TokenKind::RightBrace]) {
+                    parser.consume(&[TokenKind::Comma])?;
+                }
+            }
+
+            Ok(list)
+        },
+    )?;
+
+    Ok(StructInitExpr { name, fields })
+}
+
 pub fn parse_postfix<'s>(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Expr, Error> {
     let mut expr = parse_atom(parser, ctx)?;
 
     loop {
         match parser.peek().map(|t| t.kind)? {
+            TokenKind::LeftBrace => {
+                let Expr::Ident(name) = expr else {
+                    return Err(Error::new(
+                        expr.span(ctx),
+                        ErrorKind::InvalidStructInitTarget,
+                    ));
+                };
+
+                expr = Expr::StructInit(parse_struct_init_expr(name, parser, ctx)?);
+            }
             TokenKind::Dot => {
                 parser.next()?;
                 let field = Ident::parse(parser, ctx)?;
