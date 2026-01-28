@@ -8,6 +8,7 @@ use unnamed_common::Span;
 use unnamed_tree::Tree;
 
 pub mod ast;
+pub mod ir;
 pub mod theme;
 pub use theme::*;
 
@@ -43,6 +44,14 @@ impl Node {
             name: Cow::Owned(name.to_string()),
             children: Vec::new(),
             span: Some(span),
+        }
+    }
+
+    pub fn new_empty<N: ToString>(name: N) -> Self {
+        Self {
+            name: Cow::Owned(name.to_string()),
+            children: Vec::new(),
+            span: None,
         }
     }
 

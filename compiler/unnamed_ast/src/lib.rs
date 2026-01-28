@@ -6,9 +6,9 @@ use cranelift_entity::EntityList;
 pub use expr::*;
 pub use item::*;
 pub use ty::*;
-use unnamed_common::{Span, Spanned, StrIdx};
+use unnamed_common::{Interner, Span, Spanned, StrIdx};
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct AstCtx {
     pub exprs: Exprs,
     pub items: Items,
@@ -26,7 +26,7 @@ impl AstCtx {
             types: Types::new(),
             args: Args::new(),
             fields: Fields::new(),
-            field_inits: FieldInits::new()
+            field_inits: FieldInits::new(),
         }
     }
 }
@@ -35,6 +35,12 @@ impl AstCtx {
 pub struct Ident {
     pub ident: StrIdx,
     pub span: Span,
+}
+
+impl Ident {
+    pub fn value<'i>(&self, interner: &'i Interner) -> &'i str {
+        interner.get(self.ident)
+    }
 }
 
 impl Spanned for Ident {

@@ -44,7 +44,7 @@ impl<'s> Parse<'s> for BlockExpr {
                         tail = Some(expr)
                     } else {
                         parser.consume(&[TokenKind::Semicolon])?;
-                        exprs.push(expr, &mut ctx.exprs.list_pool);
+                        exprs.push(expr, &mut ctx.exprs.pool);
                     }
                 }
 
@@ -162,7 +162,7 @@ macro_rules! binop {
             let mut lhs = $next(parser, ctx)?;
 
             while parser.test(&[$(TokenKind::$token_op),*]) {
-                let op = match parser.next()?.kind {
+                let op = match parser.next_token()?.kind {
                     $(
                         TokenKind::$token_op => BinOp::$token_op,
                     )*
@@ -199,15 +199,15 @@ pub fn parse_assignment<'s>(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result
     let mut lhs = parse_logical_or(parser, ctx)?;
 
     while parser.test(&[TokenKind::Asgmt]) {
-        parser.next()?;
+        parser.next_token()?;
         let rhs = parse_assignment(parser, ctx)?;
 
         let Expr::Ident(var, ..) = lhs else {
-            return Err(Error::new(lhs.span(&ctx), ErrorKind::InvalidAssignment));
+            return Err(Error::new(lhs.span(ctx), ErrorKind::InvalidAssignment));
         };
 
         lhs = Expr::Asgmt(AsgmtExpr {
-            span: lhs.span(&ctx) + rhs.span(&ctx),
+            span: lhs.span(ctx) + rhs.span(ctx),
             var,
             value: ctx.exprs.push(rhs),
         });
@@ -241,7 +241,7 @@ fn parse_struct_init_expr<'s>(
                 let field_init = FieldInit { name, value };
                 let field_init = ctx.field_inits.push(field_init);
 
-                list.push(field_init, &mut ctx.field_inits.list_pool);
+                list.push(field_init, &mut ctx.field_inits.pool);
 
                 if !parser.test(&[TokenKind::RightBrace]) {
                     parser.consume(&[TokenKind::Comma])?;
@@ -271,7 +271,7 @@ pub fn parse_postfix<'s>(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Ex
                 expr = Expr::StructInit(parse_struct_init_expr(name, parser, ctx)?);
             }
             TokenKind::Dot => {
-                parser.next()?;
+                parser.next_token()?;
                 let field = Ident::parse(parser, ctx)?;
 
                 let target = ctx.exprs.push(expr);
@@ -355,7 +355,7 @@ pub fn parse_call_expr<'s>(
             while !parser.is_eof() && !parser.test(&[TokenKind::RightParen]) {
                 let expr = Expr::parse(parser, ctx)?;
                 let expr = ctx.exprs.push(expr);
-                args.push(expr, &mut ctx.exprs.list_pool);
+                args.push(expr, &mut ctx.exprs.pool);
 
                 if !parser.test_consume(&[TokenKind::Comma]) {
                     break;

@@ -3,10 +3,18 @@ use std::sync::LazyLock;
 use boxcar::Vec;
 use dashmap::{DashMap, Entry};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct StrIdx(u32);
 
-#[derive(Debug, Clone)]
+impl StrIdx {
+    pub const DUMMY: StrIdx = StrIdx(u32::MAX);
+
+    fn value(self) -> u32 {
+        self.0
+    }
+}
+
+#[derive(Debug, Default, Clone)]
 pub struct Interner {
     strs: Vec<String>,
     map: DashMap<String, StrIdx>,
@@ -14,10 +22,7 @@ pub struct Interner {
 
 impl Interner {
     pub fn new() -> Self {
-        Self {
-            strs: Vec::new(),
-            map: DashMap::new(),
-        }
+        Self::default()
     }
 
     pub fn insert<S: ToString>(&self, str: S) -> StrIdx {
@@ -34,8 +39,12 @@ impl Interner {
         }
     }
 
-    pub fn get(&self, StrIdx(idx): StrIdx) -> &str {
-        &self.strs[idx as usize]
+    pub fn get(&self, idx: StrIdx) -> &str {
+        if idx == StrIdx::DUMMY {
+            return "-";
+        }
+
+        &self.strs[idx.value() as usize]
     }
 }
 

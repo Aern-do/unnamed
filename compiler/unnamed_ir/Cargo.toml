@@ -1,0 +1,8 @@
+[package]
+name = "unnamed_ir"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+unnamed_common = { workspace = true }
+cranelift-entity = { workspace = true }

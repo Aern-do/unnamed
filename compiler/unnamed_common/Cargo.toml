@@ -6,5 +6,6 @@ edition = "2021"
 [dependencies]
 ariadne = { workspace = true }
 cranelift-entity = { workspace = true }
+derive_more = { version = "2.1.1", features = ["add_assign"] }
 boxcar = "0.2.14"
 dashmap = "=7.0.0-rc2"

@@ -9,7 +9,7 @@ entity_impl!(TyIdx, "Ty");
 
 pub type Types = EntityCtx<TyIdx, Ty>;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ty {
     Named(Ident),
     Generic {

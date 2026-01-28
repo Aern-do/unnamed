@@ -1,5 +1,5 @@
 use ariadne::{Label, ReportKind};
-use unnamed_common::{IntoReport, Report, Source, Span};
+use unnamed_common::{AsReport, Report, Span};
 
 #[derive(Debug, Clone)]
 pub struct Error {
@@ -37,8 +37,8 @@ pub enum ErrorKind {
     InvalidEscapeSequence,
 }
 
-impl IntoReport for Error {
-    fn into_report<'s>(self, source: Source<'s>) -> Report<'s> {
+impl AsReport for Error {
+    fn as_report(&self) -> Report {
         let message = match self.kind {
             ErrorKind::InvalidToken => "invalid token",
             ErrorKind::UnexpectedEof => "unexpected eof",
@@ -51,12 +51,9 @@ impl IntoReport for Error {
             _ => None,
         };
 
-        Report::build(ReportKind::Error, source.get_span(self.span))
+        Report::build(ReportKind::Error, self.span)
             .with_message(message)
-            .with_label(
-                Label::new(source.get_span(self.span))
-                    .with_message(label_message.unwrap_or(message)),
-            )
+            .with_label(Label::new(self.span).with_message(label_message.unwrap_or(message)))
             .finish()
     }
 }

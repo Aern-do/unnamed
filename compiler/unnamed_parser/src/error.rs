@@ -2,7 +2,7 @@ use std::fmt::{self, Display};
 
 use ariadne::{Label, ReportKind};
 use smallvec::SmallVec;
-use unnamed_common::{IntoReport, Report, Source, Span};
+use unnamed_common::{AsReport, Report, Span};
 use unnamed_lexer::TokenKind;
 
 #[derive(Debug, Clone)]
@@ -52,15 +52,15 @@ pub enum ErrorKind {
     },
 }
 
-struct UnexpectedTokenDisplay {
-    expected: SmallVec<TokenKind, 4>,
+struct UnexpectedTokenDisplay<'e> {
+    expected: &'e [TokenKind],
     received: Option<TokenKind>,
 }
 
-impl Display for UnexpectedTokenDisplay {
+impl<'e> Display for UnexpectedTokenDisplay<'e> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "expected ")?;
-        match self.expected.as_ref() {
+        match self.expected {
             [] => panic!("array shouldn't be empty"),
             [expected_kind] => write!(f, "{expected_kind}")?,
             [expected_kinds @ .., last_expected_kind] => {
@@ -82,29 +82,32 @@ impl Display for UnexpectedTokenDisplay {
     }
 }
 
-impl IntoReport for Error {
-    fn into_report<'s>(self, source: Source<'s>) -> Report<'s> {
-        let mut report = Report::build(ReportKind::Error, source.get_span(self.span));
+impl AsReport for Error {
+    fn as_report(&self) -> Report {
+        let mut report = Report::build(ReportKind::Error, self.span);
 
         let message = match self.kind {
             ErrorKind::UnexpectedEof => "unexpected eof",
             ErrorKind::UnexpectedToken { .. } => "unexpected token",
-            ErrorKind::InvalidAssignment { .. } => "invalid assignment",
+            ErrorKind::InvalidAssignment => "invalid assignment",
             ErrorKind::UnclosedDelemiter { .. } => "unclosed delimiter",
             ErrorKind::InvalidCallTarget => "invalid call target",
             ErrorKind::InvalidStructInitTarget => "invalid struct init target",
         };
         report.set_message(message);
 
-        match self.kind {
+        match &self.kind {
             ErrorKind::UnexpectedToken { expected, received } => {
-                let display = UnexpectedTokenDisplay { expected, received };
-                let label = Label::new(source.get_span(self.span)).with_message(display);
+                let display = UnexpectedTokenDisplay {
+                    expected,
+                    received: *received,
+                };
+                let label = Label::new(self.span).with_message(display);
 
                 report.add_label(label)
             }
             ErrorKind::InvalidAssignment => {
-                let label = Label::new(source.get_span(self.span))
+                let label = Label::new(self.span)
                     .with_message("left side of assignment must be an identifier");
                 report.add_label(label);
             }
@@ -113,7 +116,7 @@ impl IntoReport for Error {
                 open_delimiter,
                 close_delimiter,
             } => {
-                let label = Label::new(source.get_span(self.span)).with_message(format_args!(
+                let label = Label::new(self.span).with_message(format_args!(
                     "delimiter {open_delimiter} is not closed, expected {close_delimiter} to close delimiters",
                 ));
                 report.add_label(label);

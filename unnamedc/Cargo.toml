@@ -10,7 +10,13 @@ unnamed_parser = { workspace = true }
 unnamed_ast = { workspace = true }
 unnamed_tree = { workspace = true }
 unnamed_dump = { workspace = true }
+unnamed_ir = { workspace = true }
+unnamed_lower = { workspace = true }
+unnamed_middle = { workspace = true }
 
 tracing = { workspace = true }
 tracing-tree = "0.4.1"
 tracing-subscriber = { version = "0.3.22", features = ["env-filter"] }
+
+[lints]
+workspace = true

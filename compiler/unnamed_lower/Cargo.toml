@@ -1,0 +1,16 @@
+[package]
+name = "unnamed_lower"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+unnamed_common = { workspace = true }
+unnamed_ir = { workspace = true }
+unnamed_ast = { workspace = true }
+
+cranelift-entity = { workspace = true }
+ariadne = { workspace = true }
+tracing = { workspace = true }
+
+[lints]
+workspace = true

@@ -27,7 +27,7 @@ impl<'s> Parser<'s> {
         }
     }
 
-    pub fn next(&mut self) -> Result<Token<'s>, Error> {
+    pub fn next_token(&mut self) -> Result<Token<'s>, Error> {
         self.tokens.next().ok_or(Error::unexpected_eof())
     }
 
@@ -68,7 +68,7 @@ impl<'s> Parser<'s> {
 
     pub fn try_consume(&mut self, expected: &[TokenKind]) -> Option<Token<'s>> {
         if self.test(expected) {
-            let token = self.next().expect("empty token stream");
+            let token = self.next_token().expect("empty token stream");
             Some(token)
         } else {
             None
@@ -98,12 +98,12 @@ impl<'s> Parse<'s> for Ident {
 impl<'s> Parse<'s> for Program {
     fn parse(parser: &mut Parser<'s>, ctx: &mut AstCtx) -> Result<Self, Error> {
         let mut items = EntityList::new();
-        
+
         while !parser.is_eof() {
             let item = Item::parse(parser, ctx)?;
             let item = ctx.items.push(item);
 
-            items.push(item, &mut ctx.items.list_pool);
+            items.push(item, &mut ctx.items.pool);
         }
 
         Ok(Program { items })

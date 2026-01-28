@@ -41,7 +41,7 @@ impl<'s> Parse<'s> for FnItem {
                 while !parser.is_eof() && !parser.test(&[TokenKind::Comma]) {
                     let arg = Arg::parse(parser, ctx)?;
                     let arg = ctx.args.push(arg);
-                    args.push(arg, &mut ctx.args.list_pool);
+                    args.push(arg, &mut ctx.args.pool);
 
                     if !parser.test_consume(&[TokenKind::Comma]) {
                         break;
@@ -93,7 +93,7 @@ impl<'s> Parse<'s> for StructItem {
                 while !parser.is_eof() && !parser.test(&[TokenKind::Comma]) {
                     let field = Field::parse(parser, ctx)?;
                     let field = ctx.fields.push(field);
-                    fields.push(field, &mut ctx.fields.list_pool);
+                    fields.push(field, &mut ctx.fields.pool);
 
                     if parser.test_consume(&[TokenKind::Comma]) {
                         if parser.test(&[TokenKind::RightBrace]) {

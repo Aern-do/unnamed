@@ -6,6 +6,9 @@ members = [
     "compiler/unnamed_lexer",
     "compiler/unnamed_tree",
     "compiler/unnamed_dump",
+    "compiler/unnamed_ir",
+    "compiler/unnamed_lower",
+    "compiler/unnamed_middle",
     "unnamedc",
 
 ]
@@ -15,12 +18,20 @@ resolver = "2"
 unnamed_common = { path = "compiler/unnamed_common" }
 unnamed_lexer = { path = "compiler/unnamed_lexer" }
 unnamed_parser = { path = "compiler/unnamed_parser" }
+unnamed_lower = { path = "compiler/unnamed_lower" }
 unnamed_ast = { path = "compiler/unnamed_ast" }
+unnamed_ir = { path = "compiler/unnamed_ir" }
 unnamed_tree = { path = "compiler/unnamed_tree" }
 unnamed_dump = { path = "compiler/unnamed_dump" }
+unnamed_middle = { path = "compiler/unnamed_middle" }
+
 cranelift-entity = "0.128.0"
 owo-colors = "4.2.3"
 tracing = "0.1.44"
 ariadne = "0.5.1"
 petgraph = "0.8.1"
 smallvec = "=2.0.0-alpha.11"
+
+[workspace.lints.clippy]
+# TODO: box reports instead of just letting it be
+result_large_err = "allow"

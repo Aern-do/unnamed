@@ -81,6 +81,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "derive_more"
+version = "2.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d751e9e49156b02b44f9c1815bcb94b984cdcc4396ecc32521c739452808b134"
+dependencies = [
+ "derive_more-impl",
+]
+
+[[package]]
+name = "derive_more-impl"
+version = "2.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "799a97264921d8623a957f6c3b9011f3b5492f557bbb7a5a19b7fa6d06ba8dcb"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "rustc_version",
+ "syn",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -258,10 +279,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7a2d987857b319362043e95f5353c0535c1f58eec5336fdfcf626430af7def58"
 
 [[package]]
+name = "rustc_version"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92"
+dependencies = [
+ "semver",
+]
+
+[[package]]
 name = "scopeguard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
+
+[[package]]
+name = "semver"
+version = "1.0.27"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d767eb0aabc880b29956c35734170f26ed551a859dbd361d140cdbeca61ab1e2"
 
 [[package]]
 name = "serde"
@@ -428,16 +464,27 @@ dependencies = [
  "boxcar",
  "cranelift-entity",
  "dashmap",
+ "derive_more",
 ]
 
 [[package]]
 name = "unnamed_dump"
 version = "0.1.0"
 dependencies = [
+ "cranelift-entity",
  "owo-colors",
  "unnamed_ast",
  "unnamed_common",
+ "unnamed_ir",
  "unnamed_tree",
+]
+
+[[package]]
+name = "unnamed_ir"
+version = "0.1.0"
+dependencies = [
+ "cranelift-entity",
+ "unnamed_common",
 ]
 
 [[package]]
@@ -447,6 +494,29 @@ dependencies = [
  "ariadne",
  "unicode-ident",
  "unnamed_common",
+]
+
+[[package]]
+name = "unnamed_lower"
+version = "0.1.0"
+dependencies = [
+ "ariadne",
+ "cranelift-entity",
+ "tracing",
+ "unnamed_ast",
+ "unnamed_common",
+ "unnamed_ir",
+]
+
+[[package]]
+name = "unnamed_middle"
+version = "0.1.0"
+dependencies = [
+ "ariadne",
+ "cranelift-entity",
+ "tracing",
+ "unnamed_common",
+ "unnamed_ir",
 ]
 
 [[package]]
@@ -479,7 +549,10 @@ dependencies = [
  "unnamed_ast",
  "unnamed_common",
  "unnamed_dump",
+ "unnamed_ir",
  "unnamed_lexer",
+ "unnamed_lower",
+ "unnamed_middle",
  "unnamed_parser",
  "unnamed_tree",
 ]

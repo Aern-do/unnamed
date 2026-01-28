@@ -14,18 +14,16 @@ entity_impl!(FieldIdx, "Field");
 
 pub type Fields = EntityCtx<FieldIdx, Field>;
 
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct ItemIdx(u32);
 entity_impl!(ItemIdx, "Item");
 
 pub type Items = EntityCtx<ItemIdx, Item>;
 
-
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Item {
     Fn(FnItem),
-    Struct(StructItem)
+    Struct(StructItem),
 }
 
 impl Spanned for Item {
@@ -39,7 +37,7 @@ impl Spanned for Item {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FnItem {
     pub name: Ident,
     pub args: EntityList<ArgIdx>,
@@ -82,7 +80,7 @@ impl Spanned for StructItem {
     type Ctx = AstCtx;
 
     fn span(&self, ctx: &Self::Ctx) -> Span {
-        self.name.span(&()) + ctx.fields.span_of(self.fields, &ctx)
+        self.name.span(&()) + ctx.fields.span_of(self.fields, ctx)
     }
 }
 

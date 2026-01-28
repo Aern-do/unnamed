@@ -6,7 +6,7 @@ use unnamed_common::{EntityListIterExt, Spanned, interner};
 
 use crate::{Node, ast::Dump};
 
-impl<'s> Dump for Expr {
+impl Dump for Expr {
     fn dump(&self, ctx: &AstCtx) -> Node {
         match self {
             Expr::Ident(ident) => ident.dump(ctx),
@@ -29,11 +29,11 @@ impl<'s> Dump for Expr {
     }
 }
 
-impl<'s> Dump for BlockExpr {
+impl Dump for BlockExpr {
     fn dump(&self, ctx: &AstCtx) -> Node {
         let mut node = Node::new_static("BlockExpr", self.span(&()));
 
-        for expr in self.exprs.iter(&ctx.exprs.list_pool) {
+        for expr in self.exprs.iter(&ctx.exprs.pool) {
             let expr = &ctx.exprs[expr];
             node = node.children(expr.dump(ctx))
         }
@@ -47,7 +47,7 @@ impl<'s> Dump for BlockExpr {
     }
 }
 
-impl<'s> Dump for IfExpr {
+impl Dump for IfExpr {
     fn dump(&self, ctx: &AstCtx) -> Node {
         let mut node = Node::new_static("IfExpr", self.span(ctx))
             .field("test", ctx.exprs[self.test].dump(ctx))
@@ -61,7 +61,7 @@ impl<'s> Dump for IfExpr {
     }
 }
 
-impl<'s> Dump for WhileExpr {
+impl Dump for WhileExpr {
     fn dump(&self, ctx: &AstCtx) -> Node {
         Node::new_static("WhileExpr", self.span(ctx))
             .field("test", ctx.exprs[self.test].dump(ctx))
@@ -69,7 +69,7 @@ impl<'s> Dump for WhileExpr {
     }
 }
 
-impl<'s> Dump for VarExpr {
+impl Dump for VarExpr {
     fn dump(&self, ctx: &AstCtx) -> Node {
         let mut node =
             Node::new_static("VarExpr", self.span(ctx)).field("name", self.name.dump(ctx));
@@ -84,7 +84,7 @@ impl<'s> Dump for VarExpr {
     }
 }
 
-impl<'s> Dump for ReturnExpr {
+impl Dump for ReturnExpr {
     fn dump(&self, ctx: &AstCtx) -> Node {
         let mut node = Node::new_static("ReturnExpr", self.span(&()));
 
@@ -97,7 +97,7 @@ impl<'s> Dump for ReturnExpr {
     }
 }
 
-impl<'s> Dump for Alternate {
+impl Dump for Alternate {
     fn dump(&self, ctx: &AstCtx) -> Node {
         match self {
             Alternate::If(expr_idx) => ctx.exprs[*expr_idx].dump(ctx),
@@ -126,7 +126,7 @@ impl Dump for StructInitExpr {
         if !self.fields.is_empty() {
             let mut fields = Node::empty();
 
-            for field in self.fields.iter(&ctx.field_inits.list_pool) {
+            for field in self.fields.iter(&ctx.field_inits.pool) {
                 let field = ctx.field_inits[field];
 
                 fields = fields.children(field.dump(ctx))
@@ -177,7 +177,7 @@ impl Dump for CallExpr {
         if !self.args.is_empty() {
             let mut args = Node::empty();
 
-            for arg in self.args.iter(&ctx.exprs.list_pool) {
+            for arg in self.args.iter(&ctx.exprs.pool) {
                 let arg = &ctx.exprs[arg];
                 args = args.children(arg.dump(ctx));
             }

@@ -6,7 +6,7 @@ pub use cursor::Cursor;
 pub use error::{Error, ErrorKind};
 pub use token::{Base, Token, TokenData, TokenKind};
 use unicode_ident::{is_xid_continue, is_xid_start};
-use unnamed_common::Source;
+use unnamed_common::SourceIdx;
 
 #[derive(Debug, Clone)]
 pub struct Lexer<'s> {
@@ -14,9 +14,9 @@ pub struct Lexer<'s> {
 }
 
 impl<'s> Lexer<'s> {
-    pub fn new(source: Source<'s>) -> Self {
+    pub fn new(source: &'s str, source_idx: SourceIdx) -> Self {
         Self {
-            cursor: Cursor::new(source),
+            cursor: Cursor::new(source, source_idx),
         }
     }
 
@@ -233,40 +233,5 @@ impl<'s> Iterator for Lexer<'s> {
 
     fn next(&mut self) -> Option<Self::Item> {
         self.next_token().transpose()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::Lexer;
-    use unnamed_common::{source_cache::SourceCache, IntoReport, Source};
-
-    #[test]
-    fn test() {
-        let source = Source::unknown(
-            r#"
-            fn main
-                "fgdsgsdfg
-        "#,
-        );
-        let mut cache = SourceCache::default();
-        cache.insert(source);
-
-        let lexer = Lexer::new(source);
-
-        for token in lexer {
-            match token {
-                Ok(token) => {
-                    println!("{token:?}");
-                }
-                Err(error) => {
-                    println!("{}", &source.content[error.span.start..error.span.end]);
-                    let report = error.into_report(source);
-                    report.eprint(cache).unwrap();
-
-                    break;
-                }
-            }
-        }
     }
 }
