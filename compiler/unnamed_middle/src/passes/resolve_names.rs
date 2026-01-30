@@ -7,13 +7,12 @@ pub struct ResolveNames;
 
 impl Pass<Ir> for ResolveNames {
     #[instrument(name = "resolve_names", skip_all)]
-    fn run(&mut self, mut ir: Ir, db: &mut IrDb) -> Result<Ir, Report> {
-        for idx in ir.tys.indices(&db.tys.pool) {
-            let ty = ir.tys.get(idx, &db.tys.pool).unwrap();
+    fn run(&mut self, ir: Ir, db: &mut IrDb) -> Result<Ir, Report> {
+        for mut idx in ir.tys.indices(&db.tys.pool) {
+            let ty = idx.get(&db.tys.pool);
             let new_ty = self.run(ty, db)?;
 
-            let ty = ir.tys.get_mut(idx, &mut db.tys.pool).unwrap();
-            *ty = new_ty;
+            *(idx.get_mut(&mut db.tys.pool)) = new_ty;
         }
 
         Ok(ir)
@@ -30,7 +29,7 @@ impl Pass<TyIdx> for ResolveNames {
         };
 
         for field in fields.indices(&db.fields.pool) {
-            let field = fields.get(field, &db.fields.pool).unwrap();
+            let field = field.get(&db.fields.pool);
             let Field(ty) = db.fields[field];
 
             if let Ty::Unresolved(unresolved) = db.tys[ty] {
